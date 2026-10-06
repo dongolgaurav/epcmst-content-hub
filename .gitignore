@@ -1,2 +1,32 @@
+# OS
 .DS_Store
 Thumbs.db
+
+# Dependencies and build output
+node_modules/
+.pnp
+.pnp.*
+/coverage/
+.next/
+out/
+build/
+dist/
+*.tsbuildinfo
+next-env.d.ts
+
+# Logs and debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.pem
+
+# Env files and Vercel project links: may hold secrets, never commit
+.env*
+!.env.example
+.vercel/
+
+# Client-confidential (SEEDA NDA): private repo only, never commit.
+# Only _template.yaml and example.yaml (invented data) are tracked.
+clients/
+config/workspaces/epcmst*.yaml
