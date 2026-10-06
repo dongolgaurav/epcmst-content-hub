@@ -1,0 +1,67 @@
+# config/workspaces/_template.yaml
+# Copy this file to config/workspaces/<your-workspace>.yaml and fill it in.
+# Client data never goes in code. Files named epcmst*.yaml and clients/ are
+# gitignored; only _template.yaml and example.yaml are committed.
+
+workspace: my-workspace          # short slug, lowercase, no spaces
+client: Client Name              # display name shown in the dashboard
+region: Region name              # e.g. "Western Canada"
+
+# Brand tokens live in a separate file: config/workspaces/<slug>.brand.yaml
+brand_file: config/workspaces/my-workspace.brand.yaml
+
+site:
+  domain: example.com
+  framework: astro
+  host: cloudflare-pages         # informational; export adapter writes files
+  repo: TBD
+  content_path: TBD
+
+# Streams are content types. Only "news" is enabled in v1 (set in settings,
+# not here). Later streams stay disabled until their phase.
+streams:
+  - id: news
+    label: Industry news
+  - id: service-updates
+    label: Service updates
+  - id: faq
+    label: FAQ
+
+enabled_streams:
+  - news
+
+seo_targets:
+  primary_proposed:
+    - "Primary target phrase"
+  categories:
+    - id: example-category
+      label: "Example Category"
+      intent: commercial         # commercial | local | informational | conversion
+      stream_fit_proposed: [news]
+      keywords:
+        - "example keyword one"
+        - "example keyword two"
+
+signal_queries_proposed:
+  - topic: project-announcements
+    example: "example news query"
+
+review_flags:
+  too_generic_to_target_alone: []
+  near_duplicates_group_into_one_page_target: []
+  likely_typo: []
+  ask_max: []
+
+# Data policy. Keep external_llm_approved false until the client's sponsor
+# has approved sending their keyword data to an external LLM provider.
+data_policy:
+  external_llm_approved: false
+
+scoring:
+  relevance_threshold: 0.5       # clusters below this go under "Lower-ranked ideas"
+  auto_draft_count: 5            # drafts per scheduled run
+
+voice:
+  angle_prompt: "TBD in the client's own words"
+  required_angle: "What this means for a contractor or operator in this region"
+  perspective_heading: "Our perspective"

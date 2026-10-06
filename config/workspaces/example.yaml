@@ -1,0 +1,68 @@
+# config/workspaces/example.yaml
+# Fictional workspace for development, tests and demos. All names, keywords
+# and sources here are invented. Safe to commit.
+
+workspace: example
+client: Example Industrial Services Ltd.
+region: Springfield region
+
+site:
+  domain: example.test
+  framework: astro
+  host: cloudflare-pages
+  repo: TBD
+  content_path: TBD
+
+streams:
+  - id: news
+    label: Industry news
+  - id: service-updates
+    label: Service updates
+  - id: faq
+    label: FAQ
+
+enabled_streams:
+  - news
+
+seo_targets:
+  primary_proposed:
+    - "example advisory firm"
+  categories:
+    - id: example-advisory
+      label: "Example Advisory"
+      intent: commercial
+      stream_fit_proposed: [news]
+      keywords:
+        - "example advisory firm"
+        - "example consulting services"
+        - "example project advisory"
+    - id: example-local
+      label: "Example Local"
+      intent: local
+      stream_fit_proposed: [news]
+      keywords:
+        - "example services Springfield"
+        - "example firm Springfield region"
+
+signal_queries_proposed:
+  - topic: project-announcements
+    example: "major example project announced Springfield"
+
+review_flags:
+  too_generic_to_target_alone:
+    - "example consulting services"
+  near_duplicates_group_into_one_page_target: []
+  likely_typo: []
+  ask_max: []
+
+data_policy:
+  external_llm_approved: true    # fictional data only
+
+scoring:
+  relevance_threshold: 0.5
+  auto_draft_count: 5
+
+voice:
+  angle_prompt: "Explain what each story means for a local operator."
+  required_angle: "What this means for a contractor or operator in this region"
+  perspective_heading: "Our perspective"

@@ -30,3 +30,9 @@ pnpm-debug.log*
 # Only _template.yaml and example.yaml (invented data) are tracked.
 clients/
 config/workspaces/epcmst*.yaml
+
+# Exported files for the client site (client content, never commit)
+exports/
+
+# Astro generated types
+.astro/
