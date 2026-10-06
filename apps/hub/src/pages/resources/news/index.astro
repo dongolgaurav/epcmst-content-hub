@@ -1,0 +1,38 @@
+---
+import { getPublishedArticles } from "@content-hub/core";
+import { hubWorkspaceSlug, withHubDb } from "../../../lib/db";
+
+const result = await withHubDb((db) =>
+  getPublishedArticles(db, { workspaceSlug: hubWorkspaceSlug(), stream: "news" }),
+);
+
+const articles = result.state === "ok" ? result.value : [];
+const title = "Industry News";
+---
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>News | Content Hub</title>
+    <meta name="description" content="Published industry news and project updates." />
+  </head>
+  <body>
+    <main>
+      <p>NEWS</p>
+      <h1>{title}</h1>
+
+      {result.state === "unconfigured" && <p>The news feed is not configured yet.</p>}
+      {result.state === "failed" && <p>News could not be loaded right now. Please try again shortly.</p>}
+      {result.state === "ok" && articles.length === 0 && <p>No news has been published yet.</p>}
+
+      <ul>
+        {articles.map((article) => (
+          <li>
+            <a href={`/resources/news/${article.slug}`}>{article.title}</a>
+            <p>{article.description}</p>
+          </li>
+        ))}
+      </ul>
+    </main>
+  </body>
+</html>

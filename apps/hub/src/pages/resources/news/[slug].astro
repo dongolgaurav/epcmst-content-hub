@@ -1,0 +1,42 @@
+---
+import { getPublishedArticle } from "@content-hub/core";
+import { hubWorkspaceSlug, withHubDb } from "../../../lib/db";
+
+const { slug } = Astro.params;
+const result = await withHubDb((db) =>
+  getPublishedArticle(db, { workspaceSlug: hubWorkspaceSlug(), stream: "news", slug: slug ?? "" }),
+);
+
+const article = result.state === "ok" ? result.value : null;
+if (result.state === "ok" && !article) {
+  Astro.response.status = 404;
+}
+---
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{article ? `${article.title} | Content Hub` : "Not found | Content Hub"}</title>
+    {article && <meta name="description" content={article.description} />}
+  </head>
+  <body>
+    <main>
+      {result.state === "unconfigured" && <p>The news feed is not configured yet.</p>}
+      {result.state === "failed" && <p>This article could not be loaded right now.</p>}
+      {result.state === "ok" && !article && <p>We could not find that article.</p>}
+      {article && (
+        <article>
+          <h1>{article.title}</h1>
+          <p>{article.description}</p>
+          {/* Plain text paragraphs for now. Markdown rendering comes later, and raw HTML is never inserted. */}
+          {article.body.split("\n\n").map((para) => <p>{para}</p>)}
+          {article.sourceUrl && (
+            <p>
+              Source: <a href={article.sourceUrl} rel="nofollow noopener">read the original article</a>
+            </p>
+          )}
+        </article>
+      )}
+    </main>
+  </body>
+</html>
