@@ -27,4 +27,4 @@ Max (the owner). A developer during setup.
 - Empty, loading and failed states are described in each screen's README.
 
 ## Status
-stubbed. Builds and typechecks. Screens show their empty states. Sign-in is written but not yet run against a Supabase project.
+working design (step 4). Builds and typechecks. Shared header, title band, buttons and cards use the brand tokens. Review actions are wired in the next step.
