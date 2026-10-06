@@ -7,7 +7,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "next typegen && tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit",
+    "predev": "pnpm --filter @content-hub/design-tokens build",
+    "prebuild": "pnpm --filter @content-hub/design-tokens build",
+    "pretypecheck": "pnpm --filter @content-hub/design-tokens build"
   },
   "dependencies": {
     "@content-hub/core": "workspace:*",
@@ -15,7 +18,8 @@
     "@supabase/supabase-js": "^2.117.2",
     "next": "16.3.7",
     "react": "19.2.8",
-    "react-dom": "19.2.8"
+    "react-dom": "19.2.8",
+    "@content-hub/design-tokens": "workspace:*"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

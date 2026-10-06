@@ -1,15 +1,98 @@
-import { requireAllowedUser } from "../../lib/session";
+import Link from "next/link";
+import { getWorkspaceBySlug, listDraftsForReview, listLowerRankedIdeas } from "@content-hub/core";
+import { getDb } from "../../../lib/db";
+import { TitleBand } from "../../../components/TitleBand";
+import { Panel } from "../../../components/Panel";
+import { Button } from "../../../components/Button";
 
-// STUB. Lists drafts waiting for approval. Real data comes in the vertical slice.
+type Load =
+  | { state: "no-workspace" }
+  | { state: "failed" }
+  | { state: "ok"; drafts: Awaited<ReturnType<typeof listDraftsForReview>>; ideas: Awaited<ReturnType<typeof listLowerRankedIdeas>> };
+
+async function load(): Promise<Load> {
+  try {
+    const db = getDb();
+    const ws = await getWorkspaceBySlug(db, process.env.WORKSPACE_SLUG ?? "example");
+    if (!ws) return { state: "no-workspace" };
+    const [drafts, ideas] = await Promise.all([listDraftsForReview(db, ws.id), listLowerRankedIdeas(db, ws.id)]);
+    return { state: "ok", drafts, ideas };
+  } catch {
+    return { state: "failed" };
+  }
+}
+
+// Inbox: drafts waiting for approval, then lower-ranked story ideas.
 export default async function InboxPage() {
-  await requireAllowedUser();
+  const data = await load();
 
   return (
-    <main className="mx-auto max-w-5xl p-6">
-      <h1 className="text-2xl font-bold">Inbox</h1>
-      <p className="mt-4 text-gray-700">
-        Nothing is waiting for your review yet. New drafts will appear here.
-      </p>
-    </main>
+    <>
+      <TitleBand eyebrow="Inbox" title="Drafts waiting for your decision." accent="decision" />
+      <main className="mx-auto max-w-6xl space-y-10 px-6 py-10">
+        {data.state === "failed" && (
+          <Panel><p className="text-charcoal/70">Drafts could not be loaded. Refresh the page to try again.</p></Panel>
+        )}
+        {data.state === "no-workspace" && (
+          <Panel><p className="text-charcoal/70">No workspace is set up yet. Ask your developer to add one.</p></Panel>
+        )}
+
+        {data.state === "ok" && (
+          <section aria-labelledby="drafts-heading" className="space-y-6">
+            <h2 id="drafts-heading" className="text-xl font-bold tracking-heading">Ready for review</h2>
+            {data.drafts.length === 0 && (
+              <Panel><p className="text-charcoal/70">Nothing is waiting for your review yet. New drafts will appear here.</p></Panel>
+            )}
+            {data.drafts.map((draft) => (
+              <Panel key={draft.id}>
+                <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-lg font-bold text-charcoal">{draft.title}</h3>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {draft.targetKeywords.map((k) => (
+                        <span key={k} className="rounded-button border border-charcoal/15 px-2 py-0.5 text-xs text-charcoal/80">{k}</span>
+                      ))}
+                    </div>
+                    {draft.scoreReasoning && <p className="mt-3 text-sm text-charcoal/70">{draft.scoreReasoning}</p>}
+                    {draft.sourceUrl && (
+                      <a href={draft.sourceUrl} className="mt-3 inline-block text-sm font-bold text-primary hover:underline">
+                        Source article
+                      </a>
+                    )}
+                  </div>
+                  <Link
+                    href={`/review/${draft.id}`}
+                    className="shrink-0 rounded-button bg-primary px-5 py-2.5 text-center text-sm font-bold uppercase tracking-wide text-surface-white hover:opacity-90"
+                  >
+                    Review
+                  </Link>
+                </div>
+              </Panel>
+            ))}
+          </section>
+        )}
+
+        {data.state === "ok" && (
+          <section aria-labelledby="ideas-heading" className="space-y-6">
+            <h2 id="ideas-heading" className="text-xl font-bold tracking-heading">Other story ideas</h2>
+            {data.ideas.length === 0 && (
+              <Panel><p className="text-charcoal/70">No other ideas yet.</p></Panel>
+            )}
+            {data.ideas.map((idea) => (
+              <Panel key={idea.id}>
+                <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                  <div>
+                    <h3 className="font-bold text-charcoal">{idea.title}</h3>
+                    <p className="mt-1 text-sm text-charcoal/70">{idea.scoreReasoning}</p>
+                  </div>
+                  {/* Drafting on demand is wired in the vertical slice step. */}
+                  <Button variant="secondary" disabled title="Available in a later step">Draft this</Button>
+                </div>
+              </Panel>
+            ))}
+          </section>
+        )}
+      </main>
+    </>
   );
 }

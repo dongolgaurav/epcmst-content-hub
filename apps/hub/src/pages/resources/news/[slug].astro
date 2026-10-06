@@ -1,42 +1,121 @@
 ---
-import { getPublishedArticle } from "@content-hub/core";
+import { getPublishedArticle, getPublishedArticles } from "@content-hub/core";
+import Layout from "@content-hub/hub-kit/components/Layout.astro";
+import Hero from "@content-hub/hub-kit/components/Hero.astro";
+import Badge from "@content-hub/hub-kit/components/Badge.astro";
+import Card from "@content-hub/hub-kit/components/Card.astro";
+import CtaBand from "@content-hub/hub-kit/components/CtaBand.astro";
 import { hubWorkspaceSlug, withHubDb } from "../../../lib/db";
 
 const { slug } = Astro.params;
-const result = await withHubDb((db) =>
-  getPublishedArticle(db, { workspaceSlug: hubWorkspaceSlug(), stream: "news", slug: slug ?? "" }),
-);
+const workspaceSlug = hubWorkspaceSlug();
 
+const result = await withHubDb((db) =>
+  getPublishedArticle(db, { workspaceSlug, stream: "news", slug: slug ?? "" }),
+);
 const article = result.state === "ok" ? result.value : null;
 if (result.state === "ok" && !article) {
   Astro.response.status = 404;
 }
+
+// Related stories: other published items, newest first.
+const related =
+  article === null
+    ? []
+    : await withHubDb((db) => getPublishedArticles(db, { workspaceSlug, stream: "news" })).then((r) =>
+        r.state === "ok" ? r.value.filter((a) => a.slug !== article.slug).slice(0, 3) : [],
+      );
+
+const paragraphs = article ? article.body.split(/\n\s*\n/).filter((p) => p.trim().length > 0) : [];
+const perspective = article && typeof article.frontmatter.perspective === "string" ? article.frontmatter.perspective : null;
+const serviceUrl = article && typeof article.frontmatter.relatedServiceUrl === "string" ? article.frontmatter.relatedServiceUrl : null;
+const topic = article && typeof article.frontmatter.topic === "string" ? article.frontmatter.topic : null;
+const dateLabel = article?.publishedAt
+  ? article.publishedAt.toLocaleDateString("en-CA", { year: "numeric", month: "long", day: "numeric" })
+  : null;
 ---
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{article ? `${article.title} | Content Hub` : "Not found | Content Hub"}</title>
-    {article && <meta name="description" content={article.description} />}
-  </head>
-  <body>
-    <main>
-      {result.state === "unconfigured" && <p>The news feed is not configured yet.</p>}
-      {result.state === "failed" && <p>This article could not be loaded right now.</p>}
-      {result.state === "ok" && !article && <p>We could not find that article.</p>}
-      {article && (
-        <article>
-          <h1>{article.title}</h1>
-          <p>{article.description}</p>
-          {/* Plain text paragraphs for now. Markdown rendering comes later, and raw HTML is never inserted. */}
-          {article.body.split("\n\n").map((para) => <p>{para}</p>)}
+<Layout
+  title={article ? `${article.title} | News` : "Article not found | News"}
+  description={article ? article.description : "This article could not be found."}
+>
+  {result.state === "unconfigured" && (
+    <section class="mx-auto max-w-3xl px-6 py-24"><p class="text-charcoal/70">The news feed is not configured yet.</p></section>
+  )}
+  {result.state === "failed" && (
+    <section class="mx-auto max-w-3xl px-6 py-24"><p class="text-charcoal/70">This article could not be loaded right now.</p></section>
+  )}
+  {result.state === "ok" && !article && (
+    <section class="mx-auto max-w-3xl px-6 py-24">
+      <h1 class="text-3xl font-bold tracking-heading">We could not find that article.</h1>
+      <p class="mt-4"><a href="/resources/news" class="font-bold text-primary">Back to news</a></p>
+    </section>
+  )}
+
+  {article && (
+    <>
+      <Hero>
+        <div class="flex flex-wrap items-center gap-3">
+          {topic && <Badge tone="tan">{topic}</Badge>}
+          {dateLabel && <span class="text-sm text-surface-white/70">{dateLabel}</span>}
+        </div>
+        <h1 class="mt-6 max-w-4xl text-[length:var(--text-hero-mobile)] font-bold leading-[var(--leading-heading)] tracking-heading md:text-hero">
+          {article.title}
+        </h1>
+        <p class="mt-6 max-w-2xl text-lg text-surface-white/80">{article.description}</p>
+      </Hero>
+
+      <section class="bg-surface-white">
+        <article class="mx-auto max-w-3xl px-6 py-16">
+          <div class="space-y-6 text-lg leading-relaxed text-charcoal">
+            {/* Plain paragraphs only. Raw HTML from drafts is never inserted. */}
+            {paragraphs.map((p) => <p>{p}</p>)}
+          </div>
+
+          {perspective && (
+            <aside class="mt-12 rounded-card border border-primary border-l-[6px] bg-surface-light p-8">
+              <p class="text-xs font-bold uppercase tracking-widest text-primary">Our perspective</p>
+              <p class="mt-3 text-lg leading-relaxed text-charcoal">{perspective}</p>
+            </aside>
+          )}
+
           {article.sourceUrl && (
-            <p>
-              Source: <a href={article.sourceUrl} rel="nofollow noopener">read the original article</a>
+            <p class="mt-12 border-t border-charcoal/15 pt-6 text-sm text-charcoal/70">
+              Source:{" "}
+              <a href={article.sourceUrl} rel="nofollow noopener" class="font-bold text-primary hover:underline">
+                read the original article
+              </a>
             </p>
           )}
         </article>
+      </section>
+
+      {related.length > 0 && (
+        <section class="bg-surface-light">
+          <div class="mx-auto max-w-6xl px-6 py-16">
+            <p class="text-xs font-bold uppercase tracking-widest text-primary">Related</p>
+            <h2 class="mt-2 text-3xl font-bold tracking-heading text-charcoal">More industry news</h2>
+            <div class="mt-8 grid gap-8 md:grid-cols-3">
+              {related.map((item) => (
+                <Card
+                  href={`/resources/news/${item.slug}`}
+                  category={typeof item.frontmatter.topic === "string" ? item.frontmatter.topic : "News"}
+                  title={item.title}
+                  description={item.description}
+                />
+              ))}
+            </div>
+          </div>
+        </section>
       )}
-    </main>
-  </body>
-</html>
+
+      {serviceUrl && (
+        <CtaBand
+          heading="Put this into practice"
+          text="See how we support contractors and operators on projects like this one."
+          href={serviceUrl}
+          label="Explore related services"
+        />
+      )}
+    </>
+  )}
+</Layout>

@@ -30,4 +30,4 @@ Max.
 - Failed: "Coverage could not be counted right now. Try again shortly."
 
 ## Status
-stubbed. The page checks sign-in and shows the empty state.
+working. Counts published articles per keyword category from the database, and marks categories with no coverage as gaps.

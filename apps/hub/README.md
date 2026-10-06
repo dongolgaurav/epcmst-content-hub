@@ -26,4 +26,4 @@ Readers and search engines.
 - Empty, failed and not-configured states are described in `src/pages/resources/news/README.md`.
 
 ## Status
-stubbed. Builds, typechecks and serves the routes above in dev. Styling follows the design system in a later step.
+working design (step 4). Builds and typechecks. Pages use the shared components and brand tokens. No published articles yet.

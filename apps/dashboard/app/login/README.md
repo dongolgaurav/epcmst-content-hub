@@ -28,4 +28,4 @@ Max.
 - Failed: the "not allowed" message when the account is not Max's.
 
 ## Status
-stubbed. Written, but not yet run against a real Supabase project.
+working design (step 4). Needs NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to run.

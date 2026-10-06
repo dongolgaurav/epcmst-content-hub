@@ -1,38 +1,78 @@
 ---
 import { getPublishedArticles } from "@content-hub/core";
+import Layout from "@content-hub/hub-kit/components/Layout.astro";
+import Hero from "@content-hub/hub-kit/components/Hero.astro";
+import Card from "@content-hub/hub-kit/components/Card.astro";
 import { hubWorkspaceSlug, withHubDb } from "../../../lib/db";
 
 const result = await withHubDb((db) =>
   getPublishedArticles(db, { workspaceSlug: hubWorkspaceSlug(), stream: "news" }),
 );
+const all = result.state === "ok" ? result.value : [];
 
-const articles = result.state === "ok" ? result.value : [];
-const title = "Industry News";
+// Topics come from each article's frontmatter. Filter with ?topic=<name>.
+const topics = [...new Set(all.map((a) => a.frontmatter.topic).filter((t): t is string => typeof t === "string"))];
+const active = Astro.url.searchParams.get("topic");
+const articles = active ? all.filter((a) => a.frontmatter.topic === active) : all;
 ---
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>News | Content Hub</title>
-    <meta name="description" content="Published industry news and project updates." />
-  </head>
-  <body>
-    <main>
-      <p>NEWS</p>
-      <h1>{title}</h1>
+<Layout
+  title="Industry News & Project Updates | News"
+  description="Published industry news and project updates, with a note on what each story means for contractors and operators in the region."
+>
+  <Hero badge="News">
+    <h1 class="max-w-3xl text-[length:var(--text-hero-mobile)] font-bold leading-[var(--leading-heading)] tracking-heading md:text-hero">
+      Industry News &amp; <span class="text-primary">Project Updates.</span>
+    </h1>
+    <p class="mt-6 max-w-2xl text-lg text-surface-white/80">
+      What is happening in the industry, and what it means for you.
+    </p>
+  </Hero>
 
-      {result.state === "unconfigured" && <p>The news feed is not configured yet.</p>}
-      {result.state === "failed" && <p>News could not be loaded right now. Please try again shortly.</p>}
-      {result.state === "ok" && articles.length === 0 && <p>No news has been published yet.</p>}
+  <section class="bg-surface-light">
+    <div class="mx-auto max-w-6xl px-6 py-16">
+      {topics.length > 0 && (
+        <nav aria-label="Filter by topic" class="mb-10 flex flex-wrap gap-3">
+          <a
+            href="/resources/news"
+            class={`rounded-button border-2 px-4 py-2 text-xs font-bold uppercase tracking-widest ${!active ? "border-primary bg-primary text-surface-white" : "border-charcoal/15 text-charcoal hover:border-primary"}`}
+          >
+            All
+          </a>
+          {topics.map((topic) => (
+            <a
+              href={`/resources/news?topic=${encodeURIComponent(topic)}`}
+              class={`rounded-button border-2 px-4 py-2 text-xs font-bold uppercase tracking-widest ${active === topic ? "border-primary bg-primary text-surface-white" : "border-charcoal/15 text-charcoal hover:border-primary"}`}
+            >
+              {topic}
+            </a>
+          ))}
+        </nav>
+      )}
 
-      <ul>
-        {articles.map((article) => (
-          <li>
-            <a href={`/resources/news/${article.slug}`}>{article.title}</a>
-            <p>{article.description}</p>
-          </li>
-        ))}
-      </ul>
-    </main>
-  </body>
-</html>
+      {result.state === "unconfigured" && (
+        <p class="rounded-card border border-charcoal/15 bg-surface-white p-6 text-charcoal/70">The news feed is not configured yet.</p>
+      )}
+      {result.state === "failed" && (
+        <p class="rounded-card border border-charcoal/15 bg-surface-white p-6 text-charcoal/70">News could not be loaded right now. Please try again shortly.</p>
+      )}
+      {result.state === "ok" && articles.length === 0 && (
+        <p class="rounded-card border border-charcoal/15 bg-surface-white p-6 text-charcoal/70">
+          {active ? "No stories in this topic yet." : "No news has been published yet."}
+        </p>
+      )}
+
+      {articles.length > 0 && (
+        <div class="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+          {articles.map((article) => (
+            <Card
+              href={`/resources/news/${article.slug}`}
+              category={typeof article.frontmatter.topic === "string" ? article.frontmatter.topic : "News"}
+              title={article.title}
+              description={article.description}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  </section>
+</Layout>

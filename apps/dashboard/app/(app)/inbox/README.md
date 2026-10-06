@@ -31,4 +31,4 @@ Max (the only user in v1).
 - Failed: "Drafts could not be loaded. Refresh the page to try again."
 
 ## Status
-stubbed. The page checks sign-in and shows the empty state. It does not read drafts yet.
+working design (step 4). Reads drafts and lower-ranked ideas from the database, and shows the empty and failed states. Draft this and the review button are wired in the vertical slice step.

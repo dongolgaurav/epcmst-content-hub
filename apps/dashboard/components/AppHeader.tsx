@@ -1,0 +1,43 @@
+"use client";
+
+// Sticky white header with the wordmark and the three main screens.
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import brand from "@content-hub/design-tokens/brand.json";
+
+const nav = [
+  { href: "/inbox", label: "Inbox" },
+  { href: "/coverage", label: "Coverage" },
+  { href: "/settings", label: "Settings" },
+];
+
+export function AppHeader() {
+  const pathname = usePathname();
+  return (
+    <header className="sticky top-0 z-40 border-b border-charcoal/15 bg-surface-white shadow-sm">
+      <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
+        <Link href="/inbox" className="text-lg font-bold tracking-heading text-charcoal">
+          {brand.wordmark}
+        </Link>
+        <nav aria-label="Main">
+          <ul className="flex gap-6 text-sm font-bold uppercase tracking-wide">
+            {nav.map((item) => {
+              const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+              return (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    className={`border-b-2 pb-1 ${active ? "border-primary text-primary" : "border-transparent text-charcoal hover:text-primary"}`}
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      </div>
+    </header>
+  );
+}

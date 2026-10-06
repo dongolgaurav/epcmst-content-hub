@@ -31,4 +31,4 @@ Max, and a developer when setting up a new workspace.
 - Failed: "Settings could not be loaded. Check the configuration file."
 
 ## Status
-stubbed. Read-only. Editing is not built.
+design done (step 4). Read only: content types and brand wordmark.

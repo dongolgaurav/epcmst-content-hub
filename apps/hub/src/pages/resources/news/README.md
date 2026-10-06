@@ -31,4 +31,4 @@ Readers and search engines. Max sees the result, but does not use this page.
 - Not configured: "The news feed is not configured yet." (when HUB_DATABASE_URL is missing)
 
 ## Status
-stubbed. The pages read from the database and show the states above. Styling follows the design system in a later step.
+working design (step 4). Pages use the shared hub components. The topic filter reads a topic field from each article, and the perspective callout reads a perspective field. The drafting step must set both.

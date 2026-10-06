@@ -35,4 +35,4 @@ Max.
 - Failed: "This draft could not be opened. Try again in a moment."
 
 ## Status
-stubbed. The page checks sign-in and shows a placeholder. Nothing is saved yet.
+design done (step 4). Reads the draft, shows the perspective check and social posts. Approve, edit and reject are shown but disabled until the next step.

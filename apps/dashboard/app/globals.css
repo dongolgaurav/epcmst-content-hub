@@ -1,6 +1,8 @@
 @import "tailwindcss";
+@import "@content-hub/design-tokens/tokens.css";
 
-/* Design tokens are added in the design-system step (packages/design-tokens). */
 body {
-  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-sans);
+  color: var(--color-charcoal);
+  background: var(--color-surface-light);
 }
