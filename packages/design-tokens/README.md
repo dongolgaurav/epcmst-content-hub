@@ -26,4 +26,4 @@ A developer, and both apps when they style their pages.
 - Failed: a malformed brand file stops the build with a message naming the file.
 
 ## Status
-stubbed. The preset is empty. Token values are added in the design-system step.
+working (step 4). Generates tokens.css and brand.json from the workspace brand file. Falls back to the example brand, with a warning, if the file is missing.

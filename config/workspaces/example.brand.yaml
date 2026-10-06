@@ -1,0 +1,30 @@
+# config/workspaces/example.brand.yaml
+# Fictional brand for development and previews. Safe to commit.
+
+wordmark: "Example Industrial"
+
+color:
+  primary_blue: "#0f6e4f"
+  charcoal: "#1c1f24"
+  surface_light: "#f5f7f6"
+  surface_white: "#ffffff"
+  tan_accent: "#b08d57"
+  slate_navy: "#2d3e50"
+
+font:
+  family: "ui-sans-serif, system-ui, sans-serif"
+  heading_weight: 700
+  heading_tracking: "-0.025em"
+  heading_leading: "1.1"
+
+hero:
+  h1_size_desktop: "72px"
+  h1_size_mobile: "40px"
+
+button:
+  radius: "6px"
+
+card:
+  radius: "6px"
+  top_border_width: "3px"
+  hairline: "1px"

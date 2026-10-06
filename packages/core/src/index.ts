@@ -20,4 +20,11 @@ export {
 export { createSyntheticProvider } from "./llm/synthetic";
 export { createGeminiProvider } from "./llm/gemini";
 export { ensureAppUser } from "./auth/app-user";
+export {
+  getWorkspaceBySlug,
+  listDraftsForReview,
+  listLowerRankedIdeas,
+  getDraftForReview,
+  listCategoryCoverage,
+} from "./read/dashboard";
 export { noopNotifications, type NotificationSink, type NotificationEvent } from "./notifications";

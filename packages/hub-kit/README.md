@@ -24,4 +24,4 @@ None. Components do not read the database.
 - Empty, loading and failed: handled by the page that uses each component.
 
 ## Status
-stubbed. No components yet. Built in the design-system step.
+working (step 4). Header, footer, layout, hero, card, button, badge and CTA band. Colours come only from the brand tokens.

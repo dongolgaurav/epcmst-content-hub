@@ -1,0 +1,10 @@
+---
+import brand from "@content-hub/design-tokens/brand.json";
+const year = new Date().getFullYear();
+---
+<footer class="border-t border-charcoal/15 bg-surface-light">
+  <div class="mx-auto flex max-w-6xl flex-col gap-2 px-6 py-8 text-sm text-charcoal/70 md:flex-row md:justify-between">
+    <p class="font-bold text-charcoal">{brand.wordmark}</p>
+    <p>© {year} {brand.wordmark}. All rights reserved.</p>
+  </div>
+</footer>

@@ -1,0 +1,22 @@
+---
+// Dark hero: faint grid texture, a diagonal panel in slate navy, a badge,
+// and an H1 slot. Headings use the tight tracking from the brand.
+interface Props {
+  badge?: string;
+}
+const { badge } = Astro.props;
+---
+<section class="relative overflow-hidden bg-charcoal text-surface-white">
+  <div
+    aria-hidden="true"
+    class="pointer-events-none absolute inset-0 bg-[length:48px_48px] bg-[linear-gradient(to_right,var(--color-surface-white)_1px,transparent_1px),linear-gradient(to_bottom,var(--color-surface-white)_1px,transparent_1px)] opacity-[0.06]"
+  ></div>
+  <div
+    aria-hidden="true"
+    class="pointer-events-none absolute -right-24 top-0 h-full w-2/3 -skew-x-12 bg-slate-navy opacity-40"
+  ></div>
+  <div class="relative mx-auto max-w-6xl px-6 py-20 md:py-28">
+    {badge && <span class="mb-6 inline-block rounded-button bg-primary px-3 py-1 text-xs font-bold uppercase tracking-widest">{badge}</span>}
+    <slot />
+  </div>
+</section>

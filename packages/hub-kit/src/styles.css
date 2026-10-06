@@ -1,0 +1,11 @@
+@import "tailwindcss";
+@import "@content-hub/design-tokens/tokens.css";
+
+/* Scan the shared components so their classes are generated. */
+@source "./";
+
+body {
+  font-family: var(--font-sans);
+  color: var(--color-charcoal);
+  background: var(--color-surface-white);
+}

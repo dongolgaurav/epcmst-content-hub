@@ -1,0 +1,29 @@
+---
+// Primary: solid primary blue, white uppercase bold text, icon on the left.
+// Secondary: 2px outline. White on dark sections, charcoal on light sections.
+interface Props {
+  href?: string;
+  variant?: "primary" | "outline-dark" | "outline-light";
+  type?: "button" | "submit";
+}
+const { href, variant = "primary", type = "button" } = Astro.props;
+
+const base =
+  "inline-flex items-center gap-2 rounded-button px-6 py-3 text-sm font-bold uppercase tracking-wide transition-colors";
+const styles = {
+  primary: "bg-primary text-surface-white hover:opacity-90",
+  "outline-dark": "border-2 border-surface-white text-surface-white hover:bg-surface-white hover:text-charcoal",
+  "outline-light": "border-2 border-charcoal text-charcoal hover:bg-charcoal hover:text-surface-white",
+};
+const classes = `${base} ${styles[variant]}`;
+---
+{href ? (
+  <a href={href} class={classes}>
+    <span aria-hidden="true">→</span>
+    <slot />
+  </a>
+) : (
+  <button type={type} class={classes}>
+    <slot />
+  </button>
+)}

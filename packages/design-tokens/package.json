@@ -3,15 +3,23 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "main": "./src/index.ts",
-  "types": "./src/index.ts",
   "exports": {
+    "./tokens.css": "./dist/tokens.css",
+    "./brand.json": "./dist/brand.json",
     ".": "./src/index.ts"
   },
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
   "scripts": {
+    "build": "tsx scripts/build-tokens.ts",
     "typecheck": "tsc --noEmit"
   },
+  "dependencies": {
+    "yaml": "^2.9.1",
+    "zod": "^4.6.5"
+  },
   "devDependencies": {
+    "tsx": "^4.23.15",
     "typescript": "^5.9.0"
   }
 }

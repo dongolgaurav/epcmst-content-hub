@@ -1,0 +1,15 @@
+---
+// Small uppercase label. "tan" is the accent for small badges only.
+interface Props {
+  tone?: "primary" | "tan" | "slate";
+}
+const { tone = "primary" } = Astro.props;
+const tones = {
+  primary: "bg-primary text-surface-white",
+  tan: "bg-tan-accent text-surface-white",
+  slate: "bg-slate-navy text-surface-white",
+};
+---
+<span class={`inline-block rounded-button px-3 py-1 text-xs font-bold uppercase tracking-widest ${tones[tone]}`}>
+  <slot />
+</span>

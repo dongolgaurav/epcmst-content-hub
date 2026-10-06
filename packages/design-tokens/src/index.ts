@@ -1,12 +1,4 @@
-// Brand tokens as a Tailwind preset. STUB: the real token values come from
-// config/workspaces/<workspace>.brand.yaml in the design-system step.
-// Components must use token names (bg-primary), never hard-coded colours.
-export const preset = {
-  theme: {
-    extend: {
-      colors: {},
-    },
-  },
-} as const;
-
-export default preset;
+// Design tokens for both apps.
+// Import the generated stylesheet in CSS:  @import "@content-hub/design-tokens/tokens.css";
+// Read the wordmark in TypeScript:        import brand from "@content-hub/design-tokens/brand.json";
+export { loadBrand, brandToCss, NEUTRAL_BRAND, type Brand } from "./brand";
