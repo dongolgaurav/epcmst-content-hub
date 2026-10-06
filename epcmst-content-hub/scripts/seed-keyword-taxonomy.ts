@@ -13,7 +13,7 @@ type SeedCategory = {
 
 async function main() {
   const dirname = path.dirname(fileURLToPath(import.meta.url));
-  const seedPath = path.join(dirname, "..", "data", "keyword-taxonomy.seed.json");
+  const seedPath = path.join(dirname, "..", "data", "keyword-taxonomy.example.json");
   const categories: SeedCategory[] = JSON.parse(readFileSync(seedPath, "utf-8"));
 
   const rows = categories.flatMap((c) =>

@@ -1,0 +1,19 @@
+[
+  {
+    "category": "Example Advisory Services",
+    "isLocalSeo": false,
+    "keywords": [
+      "example advisory firm",
+      "example consulting services",
+      "example project advisory"
+    ]
+  },
+  {
+    "category": "Example Regional Local SEO",
+    "isLocalSeo": true,
+    "keywords": [
+      "example services Springfield",
+      "example firm Springfield region"
+    ]
+  }
+]
