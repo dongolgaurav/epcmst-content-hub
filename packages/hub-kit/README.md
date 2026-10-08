@@ -24,4 +24,4 @@ None. Components do not read the database.
 - Empty, loading and failed: handled by the page that uses each component.
 
 ## Status
-working (step 4). Header, footer, layout, hero, card, button, badge and CTA band. Colours come only from the brand tokens.
+working (docs/DESIGN.md). Header, Tabs, Button, Pill, Chip, Panel, StageStrip, Scorecard, SignalRow, ReviewChecklist, PostListItem, PerspectiveCallout, EmptyState, Flash and CtaBand. Plain React, rendered by the hub through @astrojs/react with no client:* directive, and used directly by the dashboard. Colours come only from the brand tokens.
