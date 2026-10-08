@@ -1,7 +1,7 @@
 // Searches for recent news on a topic. No API key needed: Google News publishes
 // a public RSS feed per search query. Kept in its own file, behind one function,
 // so the source can be swapped later (see docs/decisions.md, O-02) without
-// touching the rest of the agent.
+// touching the rest of the agent. Step 1 of the news agent.
 export type NewsSearchResult = {
   title: string;
   link: string;
