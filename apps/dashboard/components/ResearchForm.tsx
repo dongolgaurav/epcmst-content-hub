@@ -11,8 +11,11 @@ const MAX_TOPIC_LENGTH = 80;
 type Draft = {
   id: string;
   sample: boolean;
-  title: string;
-  body: string;
+  status: "pending_review";
+  topic: string;
+  headline: string;
+  summary: string;
+  paragraphs: [string, string, string];
   source: { name: string; url: string; date: string };
 };
 
@@ -107,24 +110,74 @@ export function ResearchForm() {
       </Panel>
 
       {drafts.map((draft) => (
-        <Panel key={draft.id}>
-          <div className="flex items-start justify-between gap-3">
-            <h3 className="text-lg font-bold text-charcoal">{draft.title}</h3>
-            {draft.sample && (
-              <span className="shrink-0 rounded-button bg-tan-accent px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-surface-white">
-                Sample
-              </span>
-            )}
-          </div>
-          <p className="mt-2 whitespace-pre-line text-sm text-charcoal/80">{draft.body}</p>
-          <p className="mt-3 text-xs text-charcoal/60">
-            Source: {draft.source.name} · {draft.source.date} ·{" "}
-            <a href={draft.source.url} className="text-primary hover:underline">
-              {draft.source.url}
-            </a>
-          </p>
-        </Panel>
+        <DraftArticle key={draft.id} draft={draft} />
       ))}
     </div>
+  );
+}
+
+function DraftArticle({ draft }: { draft: Draft }) {
+  return (
+    <Panel>
+      <article className="space-y-4">
+        {/* 1. Status pills */}
+        <div className="flex flex-wrap gap-2">
+          <span className="rounded-button bg-tan-accent px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-surface-white">
+            Sample
+          </span>
+          <span className="rounded-button bg-slate-navy px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-surface-white">
+            Pending review
+          </span>
+        </div>
+
+        {/* 2. Mono meta line */}
+        <p className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-xs uppercase tracking-wide text-charcoal/60">
+          <span>{draft.topic}</span>
+          <span aria-hidden="true">·</span>
+          <span>{draft.source.name}</span>
+          <span aria-hidden="true">·</span>
+          <span>{draft.source.date}</span>
+        </p>
+
+        {/* 3. Headline */}
+        <h3 className="text-2xl font-bold leading-tight tracking-heading text-charcoal md:text-3xl">
+          {draft.headline}
+        </h3>
+
+        {/* 4. One-line summary */}
+        <p className="text-sm font-semibold text-charcoal/80">{draft.summary}</p>
+
+        {/* 5. Body: 3 short paragraphs */}
+        <div className="max-w-[68ch] space-y-3 text-sm leading-relaxed text-charcoal/80">
+          {draft.paragraphs.map((p, i) => (
+            <p key={i}>{p}</p>
+          ))}
+        </div>
+
+        {/* 6. Source line */}
+        <p className="text-xs text-charcoal/60">
+          Source:{" "}
+          <a href={draft.source.url} className="text-primary hover:underline">
+            Sample source
+          </a>
+        </p>
+
+        {/* 7. Review note and disabled actions */}
+        <div className="space-y-3 border-t border-charcoal/10 pt-4">
+          <p className="text-xs text-charcoal/60">AI-drafted. A person must review and approve before this is published.</p>
+          <div className="flex flex-wrap gap-3">
+            <Button disabled title="Wired up in job B4">
+              Approve
+            </Button>
+            <Button variant="secondary" disabled title="Wired up in job B4">
+              Edit
+            </Button>
+            <Button variant="secondary" disabled title="Wired up in job B4">
+              Reject
+            </Button>
+          </div>
+        </div>
+      </article>
+    </Panel>
   );
 }
