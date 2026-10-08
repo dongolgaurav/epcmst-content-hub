@@ -37,7 +37,7 @@ export type Brand = z.infer<typeof brandSchema>;
 
 // Neutral values used when no brand file is available. They are obviously placeholder.
 export const NEUTRAL_BRAND: Brand = {
-  wordmark: "Content Hub",
+  wordmark: "Industry.com",
   color: {
     primary_blue: "#2563eb",
     charcoal: "#18181b",

@@ -1,7 +1,7 @@
 # config/workspaces/example.brand.yaml
 # Fictional brand for development and previews. Safe to commit.
 
-wordmark: "Example Industrial"
+wordmark: "Industry.com"
 
 color:
   primary_blue: "#0f6e4f"

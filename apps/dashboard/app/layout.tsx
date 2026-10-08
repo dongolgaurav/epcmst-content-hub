@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Content Hub",
-  description: "Review and approve drafts for the content hub. Private.",
+  title: "Industry.com",
+  description: "Industry news, drafted with AI and approved by a person before it goes live.",
   robots: { index: false, follow: false },
 };
 
