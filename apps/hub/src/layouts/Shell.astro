@@ -1,0 +1,30 @@
+---
+// Page shell for the hub: head tags and the shared Header, rendered to static
+// HTML (no client:* directive, so no React runs in the browser here).
+import { Header } from "@content-hub/hub-kit/components/Header";
+import brand from "@content-hub/design-tokens/brand.json";
+import "@content-hub/hub-kit/styles.css";
+
+interface Props {
+  title: string;
+  description: string;
+}
+const { title, description } = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+  </head>
+  <body class="min-h-screen px-4 pt-5 pb-12">
+    <div class="mx-auto flex max-w-5xl flex-col gap-5">
+      <Header wordmark={`${brand.wordmark} Content Hub`} />
+      <main class="flex flex-col gap-5">
+        <slot />
+      </main>
+    </div>
+  </body>
+</html>

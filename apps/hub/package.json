@@ -13,17 +13,22 @@
     "pretypecheck": "pnpm --filter @content-hub/design-tokens build"
   },
   "dependencies": {
+    "@astrojs/react": "^7.0.1",
     "@astrojs/vercel": "^11.0.11",
     "@content-hub/core": "workspace:*",
-    "astro": "^7.3.5",
+    "@content-hub/design-tokens": "workspace:*",
     "@content-hub/hub-kit": "workspace:*",
-    "@content-hub/design-tokens": "workspace:*"
+    "astro": "^7.3.5",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8"
   },
   "devDependencies": {
-    "@types/node": "^22.0.0",
-    "typescript": "^5.9.0",
     "@astrojs/check": "^0.9.0",
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
     "tailwindcss": "^4.3.3",
-    "@tailwindcss/vite": "^4.3.3"
+    "typescript": "^5.9.0"
   }
 }

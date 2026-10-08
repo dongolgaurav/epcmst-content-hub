@@ -1,10 +1,11 @@
 ---
 import { getPublishedArticle, getPublishedArticles } from "@content-hub/core";
-import Layout from "@content-hub/hub-kit/components/Layout.astro";
-import Hero from "@content-hub/hub-kit/components/Hero.astro";
-import Badge from "@content-hub/hub-kit/components/Badge.astro";
-import Card from "@content-hub/hub-kit/components/Card.astro";
-import CtaBand from "@content-hub/hub-kit/components/CtaBand.astro";
+import Shell from "../../../layouts/Shell.astro";
+import { PerspectiveCallout } from "@content-hub/hub-kit/components/PerspectiveCallout";
+import { PostListItem } from "@content-hub/hub-kit/components/PostListItem";
+import { CtaBand } from "@content-hub/hub-kit/components/CtaBand";
+import { EmptyState } from "@content-hub/hub-kit/components/EmptyState";
+import brand from "@content-hub/design-tokens/brand.json";
 import { hubWorkspaceSlug, withHubDb } from "../../../lib/db";
 
 const { slug } = Astro.params;
@@ -30,92 +31,75 @@ const paragraphs = article ? article.body.split(/\n\s*\n/).filter((p) => p.trim(
 const perspective = article && typeof article.frontmatter.perspective === "string" ? article.frontmatter.perspective : null;
 const serviceUrl = article && typeof article.frontmatter.relatedServiceUrl === "string" ? article.frontmatter.relatedServiceUrl : null;
 const topic = article && typeof article.frontmatter.topic === "string" ? article.frontmatter.topic : null;
-const dateLabel = article?.publishedAt
-  ? article.publishedAt.toLocaleDateString("en-CA", { year: "numeric", month: "long", day: "numeric" })
-  : null;
+
+function fmtDate(d: Date | null): string {
+  return d ? d.toLocaleDateString("en-CA", { year: "numeric", month: "long", day: "numeric" }) : "";
+}
 ---
-<Layout
-  title={article ? `${article.title} | News` : "Article not found | News"}
+<Shell
+  title={article ? `${article.title} | ${brand.wordmark} Content Hub` : `Not found | ${brand.wordmark} Content Hub`}
   description={article ? article.description : "This article could not be found."}
 >
-  {result.state === "unconfigured" && (
-    <section class="mx-auto max-w-3xl px-6 py-24"><p class="text-charcoal/70">The news feed is not configured yet.</p></section>
+  <a href="/resources/news" class="text-sm text-accent underline underline-offset-[3px]">&larr; Back to news</a>
+
+  {result.state === "unconfigured" && <EmptyState>The news feed is not configured yet.</EmptyState>}
+  {result.state === "failed" && <EmptyState>This article could not be loaded right now.</EmptyState>}
+  {result.state === "ok" && !article && <EmptyState>We could not find that article.</EmptyState>}
+
+  {article && (
+    <article class="flex flex-col gap-6">
+      <div class="flex flex-col gap-2">
+        <p class="font-mono text-[11px] uppercase tracking-[0.06em] text-muted">
+          {fmtDate(article.publishedAt)}{topic ? ` · ${topic}` : ""}
+        </p>
+        <h1 class="font-display text-[40px] font-semibold leading-tight">{article.title}</h1>
+      </div>
+
+      <div class="flex flex-col gap-4 text-base leading-relaxed">
+        {paragraphs.map((p) => <p class="max-w-[68ch]">{p}</p>)}
+      </div>
+
+      {perspective && <PerspectiveCallout>{perspective}</PerspectiveCallout>}
+
+      <div class="flex flex-col gap-2 border-t border-line pt-4 text-xs text-muted">
+        <p class="max-w-[68ch]">Drafted with AI assistance from a public source, and approved by a named reviewer before publication.</p>
+        {article.sourceUrl && (
+          <p>
+            Source:{" "}
+            <a href={article.sourceUrl} rel="nofollow noopener" class="text-accent underline underline-offset-[3px]">
+              read the original article
+            </a>
+          </p>
+        )}
+      </div>
+    </article>
   )}
-  {result.state === "failed" && (
-    <section class="mx-auto max-w-3xl px-6 py-24"><p class="text-charcoal/70">This article could not be loaded right now.</p></section>
-  )}
-  {result.state === "ok" && !article && (
-    <section class="mx-auto max-w-3xl px-6 py-24">
-      <h1 class="text-3xl font-bold tracking-heading">We could not find that article.</h1>
-      <p class="mt-4"><a href="/resources/news" class="font-bold text-primary">Back to news</a></p>
+
+  {related.length > 0 && (
+    <section class="border border-line bg-surface">
+      <h2 class="border-b border-line px-6 py-4 font-display text-[22px] font-semibold uppercase tracking-[0.06em]">
+        Related stories
+      </h2>
+      <div class="flex flex-col">
+        {related.map((item) => (
+          <PostListItem
+            date={fmtDate(item.publishedAt)}
+            topics={typeof item.frontmatter.topic === "string" ? [item.frontmatter.topic] : undefined}
+            title={item.title}
+            href={`/resources/news/${item.slug}`}
+            excerpt={item.description}
+          />
+        ))}
+      </div>
     </section>
   )}
 
-  {article && (
-    <>
-      <Hero>
-        <div class="flex flex-wrap items-center gap-3">
-          {topic && <Badge tone="tan">{topic}</Badge>}
-          {dateLabel && <span class="text-sm text-surface-white/70">{dateLabel}</span>}
-        </div>
-        <h1 class="mt-6 max-w-4xl text-[length:var(--text-hero-mobile)] font-bold leading-[var(--leading-heading)] tracking-heading md:text-hero">
-          {article.title}
-        </h1>
-        <p class="mt-6 max-w-2xl text-lg text-surface-white/80">{article.description}</p>
-      </Hero>
-
-      <section class="bg-surface-white">
-        <article class="mx-auto max-w-3xl px-6 py-16">
-          <div class="space-y-6 text-lg leading-relaxed text-charcoal">
-            {/* Plain paragraphs only. Raw HTML from drafts is never inserted. */}
-            {paragraphs.map((p) => <p>{p}</p>)}
-          </div>
-
-          {perspective && (
-            <aside class="mt-12 rounded-card border border-primary border-l-[6px] bg-surface-light p-8">
-              <p class="text-xs font-bold uppercase tracking-widest text-primary">Our perspective</p>
-              <p class="mt-3 text-lg leading-relaxed text-charcoal">{perspective}</p>
-            </aside>
-          )}
-
-          {article.sourceUrl && (
-            <p class="mt-12 border-t border-charcoal/15 pt-6 text-sm text-charcoal/70">
-              Source:{" "}
-              <a href={article.sourceUrl} rel="nofollow noopener" class="font-bold text-primary hover:underline">
-                read the original article
-              </a>
-            </p>
-          )}
-        </article>
-      </section>
-
-      {related.length > 0 && (
-        <section class="bg-surface-light">
-          <div class="mx-auto max-w-6xl px-6 py-16">
-            <p class="text-xs font-bold uppercase tracking-widest text-primary">Related</p>
-            <h2 class="mt-2 text-3xl font-bold tracking-heading text-charcoal">More industry news</h2>
-            <div class="mt-8 grid gap-8 md:grid-cols-3">
-              {related.map((item) => (
-                <Card
-                  href={`/resources/news/${item.slug}`}
-                  category={typeof item.frontmatter.topic === "string" ? item.frontmatter.topic : "News"}
-                  title={item.title}
-                  description={item.description}
-                />
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {serviceUrl && (
-        <CtaBand
-          heading="Put this into practice"
-          text="See how we support contractors and operators on projects like this one."
-          href={serviceUrl}
-          label="Explore related services"
-        />
-      )}
-    </>
+  {serviceUrl && (
+    <CtaBand
+      heading="Put this into practice"
+      text="See how we support contractors and operators on projects like this one."
+      href={serviceUrl}
+      label="Explore related services"
+    />
   )}
-</Layout>
+</Shell>

@@ -31,4 +31,4 @@ Readers and search engines. Max sees the result, but does not use this page.
 - Not configured: "The news feed is not configured yet." (when HUB_DATABASE_URL is missing)
 
 ## Status
-working design (step 4). Pages use the shared hub components. The topic filter reads a topic field from each article, and the perspective callout reads a perspective field. The drafting step must set both.
+working design (docs/DESIGN.md). Pages use the shared components in packages/hub-kit. The topic filter reads a topic field from each article, and the perspective callout reads a perspective field. The drafting step must set both.

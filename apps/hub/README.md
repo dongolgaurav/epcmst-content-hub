@@ -26,4 +26,4 @@ Readers and search engines.
 - Empty, failed and not-configured states are described in `src/pages/resources/news/README.md`.
 
 ## Status
-working design (step 4). Builds and typechecks. Pages use the shared components and brand tokens. No published articles yet.
+working design (docs/DESIGN.md). Builds and typechecks (the Vercel adapter's packaging step needs Linux or a symlink-capable Windows setup; this is a known local limitation, not a code issue). Pages use the shared components and brand tokens. No published articles yet.

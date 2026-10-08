@@ -1,8 +1,9 @@
 ---
 import { getPublishedArticles } from "@content-hub/core";
-import Layout from "@content-hub/hub-kit/components/Layout.astro";
-import Hero from "@content-hub/hub-kit/components/Hero.astro";
-import Card from "@content-hub/hub-kit/components/Card.astro";
+import Shell from "../../../layouts/Shell.astro";
+import { PostListItem } from "@content-hub/hub-kit/components/PostListItem";
+import { EmptyState } from "@content-hub/hub-kit/components/EmptyState";
+import brand from "@content-hub/design-tokens/brand.json";
 import { hubWorkspaceSlug, withHubDb } from "../../../lib/db";
 
 const result = await withHubDb((db) =>
@@ -14,65 +15,62 @@ const all = result.state === "ok" ? result.value : [];
 const topics = [...new Set(all.map((a) => a.frontmatter.topic).filter((t): t is string => typeof t === "string"))];
 const active = Astro.url.searchParams.get("topic");
 const articles = active ? all.filter((a) => a.frontmatter.topic === active) : all;
+
+function fmtDate(d: Date | null): string {
+  return d ? d.toLocaleDateString("en-CA", { year: "numeric", month: "short", day: "numeric" }) : "";
+}
 ---
-<Layout
-  title="Industry News & Project Updates | News"
-  description="Published industry news and project updates, with a note on what each story means for contractors and operators in the region."
+<Shell
+  title={`News | ${brand.wordmark} Content Hub`}
+  description="Published industry news and project updates, reviewed by people before they go live."
 >
-  <Hero badge="News">
-    <h1 class="max-w-3xl text-[length:var(--text-hero-mobile)] font-bold leading-[var(--leading-heading)] tracking-heading md:text-hero">
-      Industry News &amp; <span class="text-primary">Project Updates.</span>
-    </h1>
-    <p class="mt-6 max-w-2xl text-lg text-surface-white/80">
-      What is happening in the industry, and what it means for you.
-    </p>
-  </Hero>
+  <div class="border border-line bg-surface">
+    <div class="flex flex-col gap-1.5 border-b border-line px-6 py-5">
+      <span class="font-mono text-[11px] uppercase tracking-[0.08em] text-accent">{brand.wordmark} · Insights</span>
+      <h2 class="font-display text-[36px] font-semibold leading-tight">Project delivery news, reviewed by people</h2>
+      <p class="text-sm text-muted">Every article here was approved by a named reviewer before it was published.</p>
+    </div>
 
-  <section class="bg-surface-light">
-    <div class="mx-auto max-w-6xl px-6 py-16">
-      {topics.length > 0 && (
-        <nav aria-label="Filter by topic" class="mb-10 flex flex-wrap gap-3">
+    {topics.length > 0 && (
+      <div class="flex flex-wrap gap-2 border-b border-line px-6 py-4">
+        <a
+          href="/resources/news"
+          class={`border px-3 py-1 font-mono text-xs uppercase tracking-[0.04em] ${!active ? "border-ink bg-ink text-bg" : "border-line text-ink hover:border-ink"}`}
+        >
+          All
+        </a>
+        {topics.map((topic) => (
           <a
-            href="/resources/news"
-            class={`rounded-button border-2 px-4 py-2 text-xs font-bold uppercase tracking-widest ${!active ? "border-primary bg-primary text-surface-white" : "border-charcoal/15 text-charcoal hover:border-primary"}`}
+            href={`/resources/news?topic=${encodeURIComponent(topic)}`}
+            class={`border px-3 py-1 font-mono text-xs uppercase tracking-[0.04em] ${active === topic ? "border-ink bg-ink text-bg" : "border-line text-ink hover:border-ink"}`}
           >
-            All
+            {topic}
           </a>
-          {topics.map((topic) => (
-            <a
-              href={`/resources/news?topic=${encodeURIComponent(topic)}`}
-              class={`rounded-button border-2 px-4 py-2 text-xs font-bold uppercase tracking-widest ${active === topic ? "border-primary bg-primary text-surface-white" : "border-charcoal/15 text-charcoal hover:border-primary"}`}
-            >
-              {topic}
-            </a>
-          ))}
-        </nav>
-      )}
+        ))}
+      </div>
+    )}
 
+    <div class="flex flex-col">
       {result.state === "unconfigured" && (
-        <p class="rounded-card border border-charcoal/15 bg-surface-white p-6 text-charcoal/70">The news feed is not configured yet.</p>
+        <div class="p-6"><EmptyState>The news feed is not configured yet.</EmptyState></div>
       )}
       {result.state === "failed" && (
-        <p class="rounded-card border border-charcoal/15 bg-surface-white p-6 text-charcoal/70">News could not be loaded right now. Please try again shortly.</p>
+        <div class="p-6"><EmptyState>News could not be loaded right now. Please try again shortly.</EmptyState></div>
       )}
       {result.state === "ok" && articles.length === 0 && (
-        <p class="rounded-card border border-charcoal/15 bg-surface-white p-6 text-charcoal/70">
-          {active ? "No stories in this topic yet." : "No news has been published yet."}
-        </p>
-      )}
-
-      {articles.length > 0 && (
-        <div class="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-          {articles.map((article) => (
-            <Card
-              href={`/resources/news/${article.slug}`}
-              category={typeof article.frontmatter.topic === "string" ? article.frontmatter.topic : "News"}
-              title={article.title}
-              description={article.description}
-            />
-          ))}
+        <div class="p-6">
+          <EmptyState>{active ? "Nothing published in this topic yet." : "Nothing published yet. Check back soon."}</EmptyState>
         </div>
       )}
+      {articles.map((article) => (
+        <PostListItem
+          date={fmtDate(article.publishedAt)}
+          topics={typeof article.frontmatter.topic === "string" ? [article.frontmatter.topic] : undefined}
+          title={article.title}
+          href={`/resources/news/${article.slug}`}
+          excerpt={article.description}
+        />
+      ))}
     </div>
-  </section>
-</Layout>
+  </div>
+</Shell>
