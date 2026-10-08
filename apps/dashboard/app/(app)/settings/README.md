@@ -31,4 +31,4 @@ Max, and a developer when setting up a new workspace.
 - Failed: "Settings could not be loaded. Check the configuration file."
 
 ## Status
-design done (step 4). Read only: content types and brand wordmark.
+design done (docs/DESIGN.md). Read only: content types and brand wordmark. Not described in docs/DESIGN.md's Dashboard section; kept as its own route and restyled with the same tokens (see docs/decisions.md, D-14).

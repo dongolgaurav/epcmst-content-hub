@@ -28,4 +28,4 @@ Max.
 - Failed: the "not allowed" message when the account is not Max's.
 
 ## Status
-working design (step 4). Needs NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to run.
+working design (docs/DESIGN.md). Needs NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to run.

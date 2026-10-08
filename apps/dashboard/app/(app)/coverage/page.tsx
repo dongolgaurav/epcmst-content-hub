@@ -1,8 +1,8 @@
 import { getWorkspaceBySlug, listCategoryCoverage } from "@content-hub/core";
 import { getDb } from "../../../lib/db";
-import { requireAllowedUser } from "../../../lib/session";
-import { TitleBand } from "../../../components/TitleBand";
-import { Panel } from "../../../components/Panel";
+import { Panel } from "@content-hub/hub-kit/components/Panel";
+import { EmptyState } from "@content-hub/hub-kit/components/EmptyState";
+import { Pill } from "@content-hub/hub-kit/components/Pill";
 
 type Load =
   | { state: "no-workspace" }
@@ -20,46 +20,38 @@ async function load(): Promise<Load> {
   }
 }
 
-// Coverage: each keyword category, how many of its keywords have a published article, and any gaps.
+// The detail behind the Desk's "keyword coverage" scorecard: every category, with its gaps.
 export default async function CoveragePage() {
-  await requireAllowedUser();
   const data = await load();
 
   return (
-    <>
-      <TitleBand eyebrow="Coverage" title="Where your coverage is strong, and where it is missing." accent="missing" />
-      <main className="mx-auto max-w-6xl px-6 py-10">
-        {data.state === "failed" && <Panel><p className="text-charcoal/70">Coverage could not be counted right now. Try again shortly.</p></Panel>}
-        {data.state === "no-workspace" && <Panel><p className="text-charcoal/70">No workspace is set up yet. Ask your developer to add one.</p></Panel>}
-        {data.state === "ok" && data.categories.length === 0 && (
-          <Panel><p className="text-charcoal/70">No keyword categories are set up yet.</p></Panel>
-        )}
-        {data.state === "ok" && data.categories.length > 0 && (
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {data.categories.map((cat) => {
-              const pct = cat.keywordCount === 0 ? 0 : Math.round((cat.coveredCount / cat.keywordCount) * 100);
-              const gap = cat.coveredCount === 0;
-              return (
-                <Panel key={cat.id}>
-                  <p className="text-xs font-bold uppercase tracking-widest text-primary">{cat.label}</p>
-                  <p className="mt-3 text-2xl font-bold text-charcoal">
-                    {cat.coveredCount}{" "}
-                    <span className="text-base font-normal text-charcoal/70">of {cat.keywordCount} keywords covered</span>
-                  </p>
-                  <div className="mt-4 h-2 w-full rounded-button bg-charcoal/10" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-                    <div className="h-2 rounded-button bg-primary" style={{ width: `${pct}%` }} />
-                  </div>
-                  {gap && (
-                    <span className="mt-4 inline-block rounded-button bg-tan-accent px-3 py-1 text-xs font-bold uppercase tracking-widest text-surface-white">
-                      Gap
-                    </span>
-                  )}
-                </Panel>
-              );
-            })}
-          </div>
-        )}
-      </main>
-    </>
+    <div className="flex flex-col gap-5">
+      <h1 className="font-display text-[34px] font-semibold leading-tight">Coverage</h1>
+
+      {data.state === "failed" && <EmptyState>Coverage could not be counted right now. Try again shortly.</EmptyState>}
+      {data.state === "no-workspace" && <EmptyState>No workspace is set up yet. Ask your developer to add one.</EmptyState>}
+      {data.state === "ok" && data.categories.length === 0 && <EmptyState>No keyword categories are set up yet.</EmptyState>}
+
+      {data.state === "ok" && data.categories.length > 0 && (
+        <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[960px]:grid-cols-3">
+          {data.categories.map((cat) => {
+            const pct = cat.keywordCount === 0 ? 0 : Math.round((cat.coveredCount / cat.keywordCount) * 100);
+            const gap = cat.coveredCount === 0;
+            return (
+              <Panel key={cat.id} heading={cat.label}>
+                <p className="font-display text-[28px] font-semibold leading-none tabular-nums">
+                  {cat.coveredCount}
+                  <span className="ml-2 text-base font-normal text-muted">of {cat.keywordCount} keywords</span>
+                </p>
+                <div className="h-1.5 bg-line">
+                  <div className={`h-full ${gap ? "bg-warn" : "bg-good"}`} style={{ width: `${pct}%` }} />
+                </div>
+                {gap && <Pill tone="new">Gap</Pill>}
+              </Panel>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 }

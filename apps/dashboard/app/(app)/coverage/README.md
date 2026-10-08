@@ -30,4 +30,4 @@ Max.
 - Failed: "Coverage could not be counted right now. Try again shortly."
 
 ## Status
-working. Counts published articles per keyword category from the database, and marks categories with no coverage as gaps.
+working. Counts published articles per keyword category from the database, and marks categories with no coverage as gaps. Not described in docs/DESIGN.md's Dashboard section (its scorecard shows the overall percentage); kept as its own route for the per-category detail (see docs/decisions.md, D-14).

@@ -1,38 +1,31 @@
-# Review draft
+# Review draft (the Desk, with a draft open)
 
 ## Purpose
-Lets Max read one draft and approve it, edit it then approve it, or reject it.
+The same Desk as `/inbox` — pipeline strip, scorecards, signal queue — with this one draft open in the review gate. See `docs/DESIGN.md`.
 
 ## Who uses it
 Max.
 
 ## Inputs
 - The draft ID from the web address.
-- The draft's title, body, target keywords, social variants and perspective section.
-- Max's optional one-line take, and an optional reason for rejecting.
+- The draft's title, body, target keywords, social variants and source link.
 
 ## Outputs
-- A review record: approved, changes requested, or rejected.
-- After approval: the message "Approved. Your page is ready to publish."
-- After approval and a publish: a publish record and the exported file.
+- The review gate: an editable title and body, the four-item approval checklist (plus two automatic, locked items for the target keyword and the perspective section), and the Approve, Save edits, Redraft and Reject buttons.
 
 ## How it works
-1. The page opens the draft and checks it can be shown.
-2. The left side shows the editable draft. The right side shows social variants, target keywords and whether the perspective section is filled in.
-3. Max can add a one-line take. The draft's perspective section is then rewritten. This step is optional.
-4. Max chooses APPROVE, EDIT, or REJECT. REJECT can include a reason.
-5. APPROVE records an approval. Publishing is a separate step, and only approved drafts can be published.
+1. The shared layout checks sign-in. This page reads the draft and passes its ID to `DeskView` as the selection.
+2. `DeskView` renders the full Desk with this draft's row highlighted and its fields open in the gate.
+3. The four manual checklist items are real client-side state: ticking all of them, with the two automatic items already true, turns on "Approve and publish".
+4. Clicking any action button shows a note that it is wired in a later step. Nothing is saved, approved, redrafted or rejected yet — this is still true even when the button looks enabled.
 
 ## Data touched
-- content_item (read and update)
-- review (write)
-- social_variant (read)
-- publish_record (write, on publish)
+- content_item, opportunity, keyword, keyword_category, review, activity, workspace, social_variant (all read)
 
 ## States
-- Empty: "This draft is not available. It may have been removed."
-- Loading: "Opening draft…"
-- Failed: "This draft could not be opened. Try again in a moment."
+- Empty: "This draft is not available. It may have been removed." (shown in the review gate panel, not a separate page)
+- Loading: "Loading…" (the route group's loading state)
+- Failed: "No workspace is set up yet." if the workspace itself is missing.
 
 ## Status
-design done (step 4). Reads the draft, shows the perspective check and social posts. Approve, edit and reject are shown but disabled until the next step.
+working design (docs/DESIGN.md). The checklist is interactive. Approve, Save edits, Redraft and Reject are visible and show a status note, but do not write to the database yet.

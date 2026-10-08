@@ -1,6 +1,6 @@
 export default function Loading() {
   return (
-    <div className="mx-auto max-w-6xl px-6 py-10 text-charcoal/70" role="status">
+    <div className="mx-auto max-w-6xl px-4 py-10 text-muted" role="status">
       Loading…
     </div>
   );

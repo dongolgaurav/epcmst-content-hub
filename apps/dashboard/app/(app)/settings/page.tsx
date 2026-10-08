@@ -1,39 +1,35 @@
 import brand from "@content-hub/design-tokens/brand.json";
-import { requireAllowedUser } from "../../../lib/session";
-import { TitleBand } from "../../../components/TitleBand";
-import { Panel } from "../../../components/Panel";
+import { Panel } from "@content-hub/hub-kit/components/Panel";
+import { Pill } from "@content-hub/hub-kit/components/Pill";
 
 const streams = [
-  { label: "Industry news", status: "On" },
-  { label: "Service updates", status: "Later phase" },
-  { label: "FAQ", status: "Later phase" },
+  { label: "Industry news", on: true },
+  { label: "Service updates", on: false },
+  { label: "FAQ", on: false },
 ];
 
 // Settings: read-only for now. Editing comes in a later step.
-export default async function SettingsPage() {
-  await requireAllowedUser();
-
+export default function SettingsPage() {
   return (
-    <>
-      <TitleBand eyebrow="Settings" title="Workspace settings, read only for now." accent="read only" />
-      <main className="mx-auto grid max-w-6xl gap-6 px-6 py-10 md:grid-cols-2">
-        <Panel>
-          <h2 className="text-sm font-bold uppercase tracking-widest text-primary">Content types</h2>
-          <ul className="mt-4 divide-y divide-charcoal/15">
+    <div className="flex flex-col gap-5">
+      <h1 className="font-display text-[34px] font-semibold leading-tight">Settings</h1>
+
+      <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2">
+        <Panel heading="Content types">
+          <ul className="flex flex-col divide-y divide-line">
             {streams.map((s) => (
-              <li key={s.label} className="flex items-center justify-between py-3">
-                <span className="text-charcoal">{s.label}</span>
-                <span className={`text-sm font-bold ${s.status === "On" ? "text-primary" : "text-charcoal/60"}`}>{s.status}</span>
+              <li key={s.label} className="flex items-center justify-between py-2.5">
+                <span>{s.label}</span>
+                <Pill tone={s.on ? "published" : "new"}>{s.on ? "on" : "later phase"}</Pill>
               </li>
             ))}
           </ul>
         </Panel>
-        <Panel>
-          <h2 className="text-sm font-bold uppercase tracking-widest text-primary">Brand</h2>
-          <p className="mt-4 text-charcoal">Wordmark: {brand.wordmark}</p>
-          <p className="mt-2 text-sm text-charcoal/70">Colours and type come from the workspace brand file.</p>
+        <Panel heading="Brand">
+          <p>Wordmark: {brand.wordmark}</p>
+          <p className="text-sm text-muted">Colours and type come from the workspace brand file.</p>
         </Panel>
-      </main>
-    </>
+      </div>
+    </div>
   );
 }

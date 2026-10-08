@@ -27,4 +27,4 @@ Max (the owner). A developer during setup.
 - Empty, loading and failed states are described in each screen's README.
 
 ## Status
-working design (step 4). Builds and typechecks. Shared header, title band, buttons and cards use the brand tokens. Review actions are wired in the next step.
+working design (docs/DESIGN.md). Builds and typechecks. The Desk, Coverage, Settings and Login use the shared components in packages/hub-kit and the brand tokens. Approve, save, redraft and reject are wired in the next step.
