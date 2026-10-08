@@ -1,0 +1,313 @@
+<title>EPCMst Content Hub</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one page, two faces. A private desk (signals -> draft -> single human gate) and the public hub that only shows approved work. */
+:root{
+  --bg:#F3F4F2; --surface:#FFFFFF; --ink:#16201D; --muted:#5E6B66; --line:#D9DDD9;
+  --accent:#C9501C; --accent-ink:#FFFFFF; --accent-soft:#F8E4DA;
+  --good:#1E7A4F; --good-soft:#DDF0E5; --warn:#9A6A00; --warn-soft:#F6EACB; --bad:#B3261E; --bad-soft:#F7DEDB;
+  --f-display:'Barlow Condensed','Arial Narrow',sans-serif;
+  --f-body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121715; --surface:#1A211F; --ink:#E8ECE9; --muted:#97A39D; --line:#2D3733;
+    --accent:#EE7A47; --accent-ink:#1A0E07; --accent-soft:#3A241A;
+    --good:#58C48C; --good-soft:#18342A; --warn:#E3B650; --warn-soft:#3A3016; --bad:#F08A82; --bad-soft:#3F1F1C;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121715; --surface:#1A211F; --ink:#E8ECE9; --muted:#97A39D; --line:#2D3733;
+  --accent:#EE7A47; --accent-ink:#1A0E07; --accent-soft:#3A241A;
+  --good:#58C48C; --good-soft:#18342A; --warn:#E3B650; --warn-soft:#3A3016; --bad:#F08A82; --bad-soft:#3F1F1C;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.5;padding-inline:16px;padding-block:20px 48px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1,h2,h3{font-family:var(--f-display);font-weight:600;letter-spacing:.01em;margin:0;text-wrap:balance}
+h2{font-size:22px;text-transform:uppercase;letter-spacing:.06em}
+h3{font-size:19px}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between;border-bottom:2px solid var(--ink);padding-bottom:12px}
+.brand{display:flex;flex-direction:column;gap:2px;min-width:0}
+.brand small{font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.brand h1{font-size:34px;line-height:1}
+.tabs{display:flex;gap:0;border:1px solid var(--ink)}
+.tabs button{background:transparent;border:0;padding:8px 16px;font-weight:500}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
+.demo-note{font-size:12px;color:var(--muted);background:var(--warn-soft);border-left:3px solid var(--warn);padding:8px 12px}
+.demo-note b{color:var(--ink)}
+.stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border:1px solid var(--line);background:var(--surface)}
+.stage{padding:12px 16px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:2px;min-width:0}
+.stage:last-child{border-right:0}
+.stage .n{font-family:var(--f-display);font-size:34px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+.stage .l{font-family:var(--f-mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.stage .w{font-size:12px;color:var(--muted)}
+.stage.gate{background:var(--accent-soft)}
+.stage.gate .l{color:var(--accent)}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.kpi{border:1px solid var(--line);background:var(--surface);padding:12px 16px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.kpi .v{font-family:var(--f-display);font-size:28px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+.kpi .t{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.kpi .l{font-size:12px;color:var(--muted)}
+.bar{height:6px;background:var(--line);margin-top:4px}
+.bar i{display:block;height:100%;background:var(--good)}
+.bar i.low{background:var(--warn)}
+.cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:20px;align-items:start}
+.panel{background:var(--surface);border:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.panel-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.hint{font-size:12px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);padding:2px 4px 2px 10px;font-family:var(--f-mono);font-size:12px;background:var(--bg)}
+.chip button{border:0;background:transparent;color:var(--muted);padding:0 6px;font-size:14px;line-height:1.4}
+.add{display:flex;gap:6px}
+input[type=text],textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);padding:8px 10px;width:100%;min-width:0;border-radius:0}
+textarea{resize:vertical;min-height:260px;line-height:1.55}
+.btn{border:1px solid var(--ink);background:transparent;padding:7px 14px;font-weight:500}
+.btn:hover{background:var(--bg)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn.good{background:var(--good);border-color:var(--good);color:#fff}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.sm{padding:4px 10px;font-size:12px}
+.signals{display:flex;flex-direction:column;gap:0;border-top:1px solid var(--line)}
+.sig{padding:12px 0;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:6px;min-width:0}
+.sig.sel{background:var(--accent-soft);margin-inline:-16px;padding-inline:16px}
+.sig .meta{display:flex;flex-wrap:wrap;gap:4px 10px;font-family:var(--f-mono);font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.sig .hd{font-weight:600}
+.srcl{font-family:var(--f-mono);font-size:11px;color:var(--accent);font-weight:400}
+.sig .sm{color:var(--muted);font-size:13px}
+.sig .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.pill{font-family:var(--f-mono);font-size:11px;padding:1px 8px;text-transform:uppercase;letter-spacing:.04em;border:1px solid currentColor}
+.pill.new{color:var(--muted)} .pill.review{color:var(--warn);background:var(--warn-soft)}
+.pill.published{color:var(--good);background:var(--good-soft)} .pill.rejected{color:var(--bad);background:var(--bad-soft)}
+.pill.drafting{color:var(--accent);background:var(--accent-soft)}
+.score{font-family:var(--f-mono);font-size:12px}
+.checks{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);padding:10px 12px;background:var(--bg)}
+.checks label{display:flex;gap:8px;align-items:flex-start;font-size:13px}
+.checks input{margin-top:3px;accent-color:var(--accent)}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.empty{border:1px dashed var(--line);padding:28px 16px;text-align:center;color:var(--muted)}
+.log{font-family:var(--f-mono);font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px;margin:0;padding:0;list-style:none}
+.log b{color:var(--ink);font-weight:500}
+.status{font-size:12px;color:var(--muted);min-height:18px}
+/* public hub */
+.hub{background:var(--surface);border:1px solid var(--line)}
+.hub-head{padding:24px 24px 16px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.hub-head .eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.hub-head h2{font-size:36px;text-transform:none;letter-spacing:.01em}
+.hub-list{display:flex;flex-direction:column}
+.post{padding:20px 24px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.post:last-child{border-bottom:0}
+.post h3{font-size:26px;line-height:1.1}
+.post .by{font-family:var(--f-mono);font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.post p{margin:0;max-width:68ch}
+.post .full{display:flex;flex-direction:column;gap:10px}
+.post .full p{white-space:pre-wrap}
+.disc{font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:8px;max-width:68ch}
+.link{background:none;border:0;padding:0;color:var(--accent);text-decoration:underline;text-underline-offset:3px;align-self:flex-start}
+@media (max-width:860px){
+  .cols{grid-template-columns:minmax(0,1fr)}
+  .stages{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stage:nth-child(2){border-right:0}
+  .stage:nth-child(-n+2){border-bottom:1px solid var(--line)}
+  .kpis{grid-template-columns:minmax(0,1fr)}
+  .brand h1{font-size:28px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div class="wrap" id="app"></div>
+
+<script>
+(function(){
+  var DEFAULT_KW = ['environmental assessment','approval','infrastructure','transmission','impact assessment'];
+  var keywords = DEFAULT_KW.slice();
+  var signals = [
+    {id:'s1',source:'BOE Report',date:'Mar 23, 2026',iso:'2026-03-23',url:'https://boereport.com/2026/03/23/alberta-to-streamline-major-project-approvals/',headline:'Alberta plans to streamline major project approvals with a 120-day timeline',summary:'Alberta announced plans to legislate a 120-day approval timeline for major projects to cut costly delays. The province says Indigenous consultation and environmental protections stay in place, and the move supports its goal of doubling oil and gas production by 2035. It builds on a March 2026 Canada-Alberta agreement to restore provincial approval authority and reduce duplication in environmental and impact assessment.'},
+    {id:'s2',source:'Bennett Jones',date:'Mar 25, 2026',iso:'2026-03-25',url:'https://www.bennettjones.com/Insights/Blogs/2026/03/Major-Projects-on-the-Horizon-in-Alberta',headline:'Law firm analysis: what the 120-day approval timeline could mean for proponents',summary:'A legal analysis notes that key details are still unknown, including when the law takes effect, which projects qualify, how the process will work and how it applies to federal or interprovincial projects. For proponents, it could mean more predictable and faster approval timelines, with the real effect depending on the final legislation.'},
+    {id:'s3',source:'CTV News',date:'Jul 29, 2026',iso:'2026-07-29',url:'https://www.ctvnews.ca/politics/article/alberta-and-ottawa-sign-deal-to-fund-water-wastewater-infrastructure-for-housing/',headline:'Alberta and Ottawa sign deal to fund water and wastewater infrastructure for housing',summary:'The federal and Alberta governments signed an agreement to pay for water and wastewater infrastructure that supports housing. The Prime Minister announced $510 million in federal funding for housing infrastructure in Alberta during a visit to Red Deer on July 29.'},
+    {id:'s4',source:'Impact Assessment Agency of Canada',date:'Q3 2025-26 report',iso:'2026-02-15',url:'https://www.canada.ca/en/impact-assessment-agency/corporate/our-impact/iaac-third-quarter-2025-2026-at-a-glance-report.html',headline:'Federal impact assessment agency reports 47 major assessments underway',summary:'The agency reported 47 major federal impact assessments underway as of December 31, 2025, with mining the largest sector at 24, followed by transportation at 11, oil and gas at 6 and power generation at 4. Since August 2019 the government has made 22 impact assessment decisions averaging under 280 days, and 12 of 17 projects entering since June 2024 received an early decision.'},
+    {id:'s5',source:'City of Medicine Hat',date:'Oct 16, 2024',iso:'2024-10-16',url:'https://www.medicinehat.ca/news/posts/city-submits-application-to-upgrade-electrical-transmission-line/',headline:'Medicine Hat applies to upgrade a 24 km transmission line from 69 kV to 138 kV',summary:'The City of Medicine Hat filed a facility application with the Alberta Utilities Commission to upgrade a roughly 40-year-old, 24 km transmission line. The upgrade would raise the voltage from 69 kV to 138 kV to serve expected growth in electricity demand. The city expected a decision in 2025 and completion by 2029.'}
+  ];
+  signals.forEach(function(s){s.status='new';});
+  var published = [{
+    id:'p0', title:'What shorter permitting timelines would mean for project schedules',
+    summary:'A sample article already approved, so the public hub is not empty.',
+    body:'Regulators in several jurisdictions are discussing shorter review windows for complete applications. For project teams, the practical effect is that the quality of the first submission matters more than ever.\n\nA complete, well-organized application is the cheapest schedule protection available. Early engagement with regulators and affected communities, clear documentation of effects, and a realistic permitting path in the baseline schedule all reduce the chance of a stop in review.\n\nTeams planning work for the next year should check how their permit milestones are tied to construction start dates, and whether those links hold if review time shortens or lengthens.',
+    keywords:['approval'], reviewSec:360, when:'Oct 3, 2026', sample:true
+  }];
+  var drafts = {};          // id -> {title, body, checks:[bool x4], openedAt}
+  var selected = null, view = 'desk', drafting = null, busy = false, status = '';
+  var log = [{t:'Oct 3',x:'Loaded 5 live signals from web search. One sample article is pre-published.'}];
+  var expanded = null;
+  var CHECKS = ['Every claim traces to the cited source','No figures or names that the source does not contain','Tone is professional and neutral','Nothing confidential about a client or project'];
+
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function matched(s){var t=(s.headline+' '+s.summary).toLowerCase();return keywords.filter(function(k){return t.indexOf(k.toLowerCase())>-1;});}
+  function score(s){var m=matched(s).length;var days=(Date.parse('2026-10-07')-Date.parse(s.iso))/86400000;var rec=days<120?25:days<250?15:5;return Math.min(100, m*30 + rec);}
+  function visible(){return signals.filter(function(s){return s.status!=='rejected' && matched(s).length>0;}).sort(function(a,b){return score(b)-score(a);});}
+  function fmtSec(n){return n<90? n+' sec' : (Math.round(n/6)/10)+' min';}
+  function addLog(x){log.unshift({t:'Today',x:x});log=log.slice(0,6);}
+
+  function localDraft(s){
+    var kw=matched(s)[0]||'project delivery';
+    return {title:'What '+kw+' news means for project teams',
+      body:s.summary+'\n\nFor owners and project teams, the practical question is how this affects schedule and scope. Review your current milestones against the details above, confirm the assumptions behind them, and flag any dependency that relies on timing outside your control.\n\nEPCMst will continue to follow this development. If it touches a project you are planning, our team can help you assess the effect on your plan.'};
+  }
+
+  async function runDraft(s, note){
+    busy=true; drafting=s.id; s.status='drafting'; status='Claude is drafting from the source summary...'; render();
+    var sample = null;
+    try{ sample = (window.claude && window.claude.use) ? await window.claude.use('sample') : null; }catch(e){ sample=null; }
+    var d = drafts[s.id] || {checks:[false,false,false,false]};
+    d.openedAt = Date.now(); d.checks=[false,false,false,false];
+    if(sample){
+      var prompt = 'You write for the public news section of an engineering, procurement and construction management (EPCM) consultancy. Draft one article from the signal below.\n\nRules:\n- 180 to 240 words, professional, neutral, plain language.\n- Use ONLY facts stated in the signal. Do not invent numbers, names, dates or quotes. If the source date is old, say so plainly.\n- Say what it could mean for project owners and delivery teams, framed as considerations, not predictions.\n- Finish with one sentence offering the firm\'s help, without naming any client.\n- Output format: first line is the title only, then a blank line, then the article body as plain paragraphs. No markdown.\n\nSIGNAL\nHeadline: '+s.headline+'\nSource: '+s.source+' ('+s.date+')\nSummary: '+s.summary+'\nKeywords matched: '+matched(s).join(', ')+(note?'\n\nReviewer note for this redraft: '+note:'');
+      try{
+        var res = await sample(prompt,{cache:false,onText:function(o){var p=split(o.text);d.title=p.title;d.body=p.body;drafts[s.id]=d;if(selected===s.id)paintEditor();}});
+        var p2=split(res.text); d.title=p2.title; d.body=p2.body;
+        status='Draft ready. Nothing is public until you approve it.';
+      }catch(e){
+        var l=localDraft(s); d.title=l.title; d.body=l.body;
+        status='Live drafting was declined or unavailable, so a template draft was used. Edit it or try again.';
+      }
+    } else {
+      var l2=localDraft(s); d.title=l2.title; d.body=l2.body;
+      status='Live drafting is not available in this view, so a template draft was used.';
+    }
+    d.title=d.title||''; d.body=d.body||'';
+    drafts[s.id]=d; s.status='review'; selected=s.id; busy=false; drafting=null;
+    addLog('Draft created for "'+s.headline.slice(0,48)+'..." and sent to review.');
+    render();
+  }
+  function split(t){t=(t||'').replace(/^\s+/,'');var i=t.indexOf('\n');if(i<0)return{title:t.replace(/^#+\s*/,''),body:''};return{title:t.slice(0,i).replace(/^#+\s*/,'').replace(/^title:\s*/i,'').trim(),body:t.slice(i).replace(/^\s+/,'')};}
+
+  function approve(){
+    var s=signals.filter(function(x){return x.id===selected;})[0], d=drafts[selected];
+    if(!s||!d)return;
+    published.unshift({id:'p'+Date.now(),title:d.title,summary:d.body.split('\n')[0].slice(0,180),body:d.body,keywords:matched(s),reviewSec:Math.max(1,Math.round((Date.now()-d.openedAt)/1000)),when:'Oct 7, 2026',sample:false,srcName:s.source,srcUrl:s.url});
+    s.status='published'; addLog('Approved and published "'+d.title+'".'); selected=null; status='Published. Open the Public hub tab to see it live.'; render();
+  }
+  function reject(){
+    var s=signals.filter(function(x){return x.id===selected;})[0]; if(!s)return;
+    s.status='rejected'; addLog('Rejected signal "'+s.headline.slice(0,48)+'...".'); selected=null; status='Signal rejected and removed from the queue.'; render();
+  }
+
+  function metrics(){
+    var secs=published.map(function(p){return p.reviewSec;}).sort(function(a,b){return a-b;});
+    var med=secs.length?secs[Math.floor(secs.length/2)]:0;
+    var covered=keywords.filter(function(k){return published.some(function(p){return p.keywords.map(function(x){return x.toLowerCase();}).indexOf(k.toLowerCase())>-1;});}).length;
+    var cov=keywords.length?Math.round(covered/keywords.length*100):0;
+    var reviewed=signals.filter(function(s){return s.status==='published'||s.status==='rejected';});
+    var appr=reviewed.length?Math.round(signals.filter(function(s){return s.status==='published';}).length/reviewed.length*100):null;
+    return {med:med,cov:cov,covered:covered,appr:appr};
+  }
+
+  function deskHTML(){
+    var vis=visible(), m=metrics();
+    var nFound=vis.length+signals.filter(function(s){return s.status==='published';}).length;
+    var nRev=signals.filter(function(s){return s.status==='review';}).length;
+    var nDrafted=signals.filter(function(s){return s.status==='review'||s.status==='published';}).length;
+    var h='';
+    h+='<div class="stages" aria-label="Pipeline">';
+    h+='<div class="stage"><span class="l">1 Signals matched</span><span class="n">'+vis.length+'</span><span class="w">from your keywords</span></div>';
+    h+='<div class="stage"><span class="l">2 Drafted by AI</span><span class="n">'+nDrafted+'</span><span class="w">page ready to review</span></div>';
+    h+='<div class="stage gate"><span class="l">3 Human gate</span><span class="n">'+nRev+'</span><span class="w">waiting for approval</span></div>';
+    h+='<div class="stage"><span class="l">4 Public hub</span><span class="n">'+published.length+'</span><span class="w">live articles</span></div>';
+    h+='</div>';
+    h+='<div class="kpis">';
+    h+='<div class="kpi"><span class="l">Review time per article</span><span class="v">'+(published.length?fmtSec(m.med):'-')+'</span><span class="t">target: under 15 min</span><div class="bar"><i style="width:'+Math.min(100,Math.round((m.med/900)*100))+'%"></i></div></div>';
+    h+='<div class="kpi"><span class="l">Keyword coverage</span><span class="v">'+m.cov+'%</span><span class="t">'+m.covered+' of '+keywords.length+' keywords have a live article · target 80%</span><div class="bar"><i class="'+(m.cov<80?'low':'')+'" style="width:'+m.cov+'%"></i></div></div>';
+    h+='<div class="kpi"><span class="l">Approval rate</span><span class="v">'+(m.appr===null?'-':m.appr+'%')+'</span><span class="t">drafts approved of signals decided</span><div class="bar"><i style="width:'+(m.appr||0)+'%"></i></div></div>';
+    h+='</div>';
+    h+='<div class="cols"><div class="panel"><div class="panel-head"><h2>Signal queue</h2><span class="hint">Highest relevance first</span></div>';
+    h+='<div><div class="hint" style="margin-bottom:6px">Keywords (edit them to point the whole system at any topic)</div><div class="chips">';
+    keywords.forEach(function(k,i){h+='<span class="chip">'+esc(k)+'<button data-rm="'+i+'" aria-label="Remove '+esc(k)+'">×</button></span>';});
+    h+='</div></div><form class="add" id="kwform"><input type="text" id="kwin" placeholder="Add a keyword" aria-label="Add a keyword"><button class="btn" type="submit">Add</button></form>';
+    if(!vis.length){h+='<div class="empty">No signals match these keywords. Add one above.</div>';}
+    else{
+      h+='<div class="signals">';
+      vis.forEach(function(s){
+        h+='<div class="sig'+(selected===s.id?' sel':'')+'"><div class="meta"><span>'+esc(s.source)+'</span><span>'+esc(s.date)+'</span><span class="score">relevance '+score(s)+'</span></div>';
+        h+='<div class="hd">'+esc(s.headline)+' <a href="'+esc(s.url)+'" target="_blank" rel="noopener" class="srcl">source</a></div><div class="sm">'+esc(s.summary.length>150?s.summary.slice(0,150)+'...':s.summary)+'</div>';
+        h+='<div class="row"><div class="chips">'+matched(s).map(function(k){return '<span class="chip" style="padding-right:10px">'+esc(k)+'</span>';}).join('')+'</div>';
+        h+='<div class="actions"><span class="pill '+s.status+'">'+(s.status==='review'?'in review':s.status)+'</span>';
+        if(s.status==='new')h+='<button class="btn sm primary" data-draft="'+s.id+'"'+(busy?' disabled':'')+'>Draft with Claude</button>';
+        if(s.status==='review')h+='<button class="btn sm" data-open="'+s.id+'">Open draft</button>';
+        h+='</div></div></div>';
+      });
+      h+='</div>';
+    }
+    h+='<div><div class="hint" style="margin-bottom:6px">Activity</div><ul class="log">'+log.map(function(l){return '<li><b>'+esc(l.t)+'</b> '+esc(l.x)+'</li>';}).join('')+'</ul></div>';
+    h+='</div>';
+    h+='<div class="panel" id="review">'+reviewHTML()+'</div></div>';
+    return h;
+  }
+
+  function reviewHTML(){
+    var s=signals.filter(function(x){return x.id===selected;})[0], d=s&&drafts[s.id];
+    if(!s||!d){
+      return '<div class="panel-head"><h2>Review gate</h2></div><div class="empty">Pick a signal and choose <b>Draft with Claude</b>.<br>The draft lands here. Nothing reaches the public hub until a person approves it.</div><div class="status" id="status">'+esc(status)+'</div>';
+    }
+    var h='<div class="panel-head"><h2>Review gate</h2><span class="pill '+(drafting===s.id?'drafting':'review')+'">'+(drafting===s.id?'drafting':'awaiting approval')+'</span></div>';
+    h+='<div class="hint">Source: <a href="'+esc(s.url)+'" target="_blank" rel="noopener" class="srcl">'+esc(s.source)+'</a> · '+esc(s.date)+'. '+esc(s.headline)+'</div>';
+    h+='<div><label class="hint" for="dt">Title</label><input type="text" id="dt" value="'+esc(d.title)+'"></div>';
+    h+='<div><label class="hint" for="db">Article (editable)</label><textarea id="db">'+esc(d.body)+'</textarea></div>';
+    h+='<div class="checks" role="group" aria-label="Approval checklist"><div class="hint">All four must be ticked before you can approve.</div>';
+    CHECKS.forEach(function(c,i){h+='<label><input type="checkbox" data-ck="'+i+'"'+(d.checks[i]?' checked':'')+'> <span>'+esc(c)+'</span></label>';});
+    h+='</div>';
+    var ok=d.checks.every(Boolean)&&!busy;
+    h+='<div class="actions"><button class="btn good" id="approve"'+(ok?'':' disabled')+'>Approve and publish</button><button class="btn" id="redraft"'+(busy?' disabled':'')+'>Redraft</button><button class="btn" id="reject">Reject signal</button></div>';
+    h+='<div class="status" id="status">'+esc(status)+'</div>';
+    return h;
+  }
+
+  function hubHTML(){
+    var h='<div class="hub"><div class="hub-head"><span class="eyebrow">EPCMst · Insights</span><h2>Project delivery news, reviewed by people</h2><span class="hint">This is the page the public sees. Only approved articles appear here.</span></div><div class="hub-list">';
+    if(!published.length)h+='<div class="empty" style="margin:24px">Nothing published yet. Approve a draft on the Desk tab.</div>';
+    published.forEach(function(p){
+      var open=expanded===p.id;
+      h+='<article class="post"><span class="by">'+esc(p.when)+(p.keywords.length?' · '+esc(p.keywords.join(', ')):'')+'</span><h3>'+esc(p.title)+'</h3>';
+      if(open){h+='<div class="full">'+p.body.split(/\n\s*\n/).map(function(x){return '<p>'+esc(x)+'</p>';}).join('')+'<div class="disc">Drafted with AI assistance from a public source and approved by a named reviewer before publication.'+(p.sample?' This is a sample article for the demo.':'')+'</div>'+(p.srcUrl?'<div class="disc">Source: <a class="srcl" href="'+esc(p.srcUrl)+'" target="_blank" rel="noopener">'+esc(p.srcName)+'</a></div>':'')+'<button class="link" data-close="1">Close article</button></div>';}
+      else{h+='<p>'+esc(p.summary||p.body.slice(0,180))+'</p><button class="link" data-read="'+p.id+'">Read article</button>';}
+      h+='</article>';
+    });
+    h+='</div></div>';
+    return h;
+  }
+
+  function render(){
+    var a=document.getElementById('app');
+    var h='<header class="top"><div class="brand"><h1>EPCMst Content Hub</h1></div>';
+    h+='<div class="tabs" role="tablist"><button role="tab" aria-selected="'+(view==='desk')+'" data-view="desk">Desk (private)</button><button role="tab" aria-selected="'+(view==='hub')+'" data-view="hub">Public hub</button></div></header>';
+    h+= view==='desk'? deskHTML() : hubHTML();
+    a.innerHTML=h; bind();
+  }
+  function paintEditor(){
+    var t=document.getElementById('dt'), b=document.getElementById('db'), d=drafts[selected];
+    if(t&&d)t.value=d.title; if(b&&d){b.value=d.body;}
+    var st=document.getElementById('status'); if(st)st.textContent=status;
+  }
+  function bind(){
+    document.querySelectorAll('[data-view]').forEach(function(b){b.onclick=function(){view=b.getAttribute('data-view');render();};});
+    document.querySelectorAll('[data-rm]').forEach(function(b){b.onclick=function(){keywords.splice(+b.getAttribute('data-rm'),1);render();};});
+    var f=document.getElementById('kwform'); if(f)f.onsubmit=function(e){e.preventDefault();var v=document.getElementById('kwin').value.trim();if(v&&keywords.indexOf(v)<0)keywords.push(v);render();};
+    document.querySelectorAll('[data-draft]').forEach(function(b){b.onclick=function(){var s=signals.filter(function(x){return x.id===b.getAttribute('data-draft');})[0];selected=s.id;drafts[s.id]=drafts[s.id]||{title:'',body:'',checks:[false,false,false,false],openedAt:Date.now()};runDraft(s);};});
+    document.querySelectorAll('[data-open]').forEach(function(b){b.onclick=function(){selected=b.getAttribute('data-open');drafts[selected].openedAt=Date.now();status='';render();var r=document.getElementById('review');if(r&&r.scrollIntoView)r.scrollIntoView({block:'nearest'});};});
+    var t=document.getElementById('dt'); if(t)t.oninput=function(){drafts[selected].title=t.value;};
+    var bd=document.getElementById('db'); if(bd)bd.oninput=function(){drafts[selected].body=bd.value;};
+    document.querySelectorAll('[data-ck]').forEach(function(c){c.onchange=function(){drafts[selected].checks[+c.getAttribute('data-ck')]=c.checked;var ap=document.getElementById('approve');if(ap)ap.disabled=!(drafts[selected].checks.every(Boolean)&&!busy);};});
+    var ap=document.getElementById('approve'); if(ap)ap.onclick=approve;
+    var rj=document.getElementById('reject'); if(rj)rj.onclick=reject;
+    var rd=document.getElementById('redraft'); if(rd)rd.onclick=function(){var s=signals.filter(function(x){return x.id===selected;})[0];runDraft(s,'Tighten the language and keep every statement tied to the source.');};
+    document.querySelectorAll('[data-read]').forEach(function(b){b.onclick=function(){expanded=b.getAttribute('data-read');render();};});
+    var c=document.querySelector('[data-close]'); if(c)c.onclick=function(){expanded=null;render();};
+  }
+  render();
+})();
+</script>

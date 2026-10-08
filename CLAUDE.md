@@ -52,8 +52,8 @@ Nothing Max or a reader sees may say "commit", "branch", "PR", "schema" or "vali
 - Do not apply migrations or touch the database without the owner's explicit instruction.
 - Supabase is used for hosted Postgres and Auth only. No business logic in row-level policies, triggers or edge functions.
 
-## Design tokens
-No hard-coded colours in components. Use tokens from `packages/design-tokens`. Brand values come from `config/workspaces/<workspace>.brand.yaml`.
+## Design
+`docs/DESIGN.md` is the source of truth for layout, type and components (the Desk and the News Hub). `docs/design-system.md` is superseded; don't follow it. No rounded corners, shadows, gradients or emoji. No hard-coded colours in components: use the roles in `packages/design-tokens` (`bg`, `surface`, `ink`, `muted`, `line`, `accent`, `good`, `warn`, `bad`, each with a `-soft` variant, in light and dark). Brand values come from `config/workspaces/<workspace>.brand.yaml`; fonts (Barlow Condensed, IBM Plex Sans, IBM Plex Mono) are fixed by the design system, not brand-configurable. Shared components live in `packages/hub-kit` as plain React, used by the dashboard directly and by the hub through `@astrojs/react` with no `client:*` directive.
 
 ## Sign-in
 Google, through Supabase Auth. Access is limited to the email in `ALLOWED_EMAIL`. NextAuth was removed.
