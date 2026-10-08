@@ -24,7 +24,11 @@ export {
   getWorkspaceBySlug,
   listDraftsForReview,
   listLowerRankedIdeas,
+  listKeywords,
   getDraftForReview,
   listCategoryCoverage,
+  getPipelineCounts,
+  getApprovalStats,
+  getRecentActivity,
 } from "./read/dashboard";
 export { noopNotifications, type NotificationSink, type NotificationEvent } from "./notifications";
