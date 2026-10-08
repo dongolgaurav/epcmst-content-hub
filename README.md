@@ -46,6 +46,6 @@ pnpm hub:dev         # hub on http://localhost:4321
 - `docs/decisions.md`: decisions made, and open questions
 - `docs/success-criteria.md`: proposed targets, pending a baseline
 - `docs/confidentiality.md`: what counts as client data, and where it may live
-- `docs/design-system.md`: brand tokens and components
+- `docs/DESIGN.md`: the design spec (the Desk and the News Hub). `docs/design-system.md` is superseded.
 - `docs/deployment.md`: Vercel projects, environment variables, database connection, cron
 - `docs/history/`: the Phase 0 README, agent notes and migration, kept for reference
