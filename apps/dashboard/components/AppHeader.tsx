@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import brand from "@content-hub/design-tokens/brand.json";
 
 const nav = [
+  { href: "/research", label: "Research" },
   { href: "/inbox", label: "Inbox" },
   { href: "/coverage", label: "Coverage" },
   { href: "/settings", label: "Settings" },
