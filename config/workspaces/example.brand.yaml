@@ -1,30 +1,36 @@
 # config/workspaces/example.brand.yaml
 # Fictional brand for development and previews. Safe to commit.
+# A different hue from the real EPCMst palette, to prove the tokens are
+# swappable and nothing is hard-coded in the components.
 
 wordmark: "Example Industrial"
 
 color:
-  primary_blue: "#0f6e4f"
-  charcoal: "#1c1f24"
-  surface_light: "#f5f7f6"
-  surface_white: "#ffffff"
-  tan_accent: "#b08d57"
-  slate_navy: "#2d3e50"
-
-font:
-  family: "ui-sans-serif, system-ui, sans-serif"
-  heading_weight: 700
-  heading_tracking: "-0.025em"
-  heading_leading: "1.1"
-
-hero:
-  h1_size_desktop: "72px"
-  h1_size_mobile: "40px"
-
-button:
-  radius: "6px"
-
-card:
-  radius: "6px"
-  top_border_width: "3px"
-  hairline: "1px"
+  light:
+    bg: "#F2F3F5"
+    surface: "#FFFFFF"
+    ink: "#171B22"
+    muted: "#5B6472"
+    line: "#D7DBE1"
+    accent: "#2457A6"
+    accent_soft: "#DCE6F6"
+    good: "#1E7A4F"
+    good_soft: "#DDF0E5"
+    warn: "#9A6A00"
+    warn_soft: "#F6EACB"
+    bad: "#B3261E"
+    bad_soft: "#F7DEDB"
+  dark:
+    bg: "#11141A"
+    surface: "#191D25"
+    ink: "#E7EAEF"
+    muted: "#9AA3B2"
+    line: "#2B313B"
+    accent: "#6E9EEA"
+    accent_soft: "#1E2C42"
+    good: "#58C48C"
+    good_soft: "#18342A"
+    warn: "#E3B650"
+    warn_soft: "#3A3016"
+    bad: "#F08A82"
+    bad_soft: "#3F1F1C"

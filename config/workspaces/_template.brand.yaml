@@ -1,0 +1,37 @@
+# config/workspaces/_template.brand.yaml
+# Copy to config/workspaces/<your-workspace>.brand.yaml and fill in real values.
+# Roles are fixed by docs/DESIGN.md; only the hex values change per client.
+# For a hosted build, paste this file's contents into the BRAND_YAML
+# environment variable instead of committing a real client's colours.
+
+wordmark: "Your Company"
+
+color:
+  light:
+    bg: "#F3F4F2"          # page background
+    surface: "#FFFFFF"     # cards, panels
+    ink: "#16201D"         # text, strong borders
+    muted: "#5E6B66"       # secondary text, hints
+    line: "#D9DDD9"        # hairlines, input borders
+    accent: "#C9501C"      # primary buttons, links, gate highlight
+    accent_soft: "#F8E4DA" # gate stage tint, selected row
+    good: "#1E7A4F"        # published, approve
+    good_soft: "#DDF0E5"
+    warn: "#9A6A00"        # in review, notices
+    warn_soft: "#F6EACB"
+    bad: "#B3261E"         # errors, rejected
+    bad_soft: "#F7DEDB"
+  dark:
+    bg: "#121715"
+    surface: "#1A211F"
+    ink: "#E8ECE9"
+    muted: "#97A39D"
+    line: "#2D3733"
+    accent: "#EE7A47"
+    accent_soft: "#3A241A"
+    good: "#58C48C"
+    good_soft: "#18342A"
+    warn: "#E3B650"
+    warn_soft: "#3A3016"
+    bad: "#F08A82"
+    bad_soft: "#3F1F1C"
