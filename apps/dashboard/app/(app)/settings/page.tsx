@@ -1,5 +1,4 @@
 import brand from "@content-hub/design-tokens/brand.json";
-import { requireAllowedUser } from "../../../lib/session";
 import { TitleBand } from "../../../components/TitleBand";
 import { Panel } from "../../../components/Panel";
 
@@ -11,7 +10,6 @@ const streams = [
 
 // Settings: read-only for now. Editing comes in a later step.
 export default async function SettingsPage() {
-  await requireAllowedUser();
 
   return (
     <>

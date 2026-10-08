@@ -1,6 +1,5 @@
 import { checkDraftDepth, getDraftForReview } from "@content-hub/core";
 import { getDb } from "../../../../lib/db";
-import { requireAllowedUser } from "../../../../lib/session";
 import { TitleBand } from "../../../../components/TitleBand";
 import { Panel } from "../../../../components/Panel";
 import { Button } from "../../../../components/Button";
@@ -11,7 +10,6 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // One draft: read it, check the depth rules, and show the decision controls.
 export default async function ReviewPage({ params }: PageProps<"/review/[id]">) {
-  await requireAllowedUser();
   const { id } = await params;
 
   let found: Awaited<ReturnType<typeof getDraftForReview>> = null;

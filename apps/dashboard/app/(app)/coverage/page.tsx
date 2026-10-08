@@ -1,6 +1,5 @@
 import { getWorkspaceBySlug, listCategoryCoverage } from "@content-hub/core";
 import { getDb } from "../../../lib/db";
-import { requireAllowedUser } from "../../../lib/session";
 import { TitleBand } from "../../../components/TitleBand";
 import { Panel } from "../../../components/Panel";
 
@@ -22,7 +21,6 @@ async function load(): Promise<Load> {
 
 // Coverage: each keyword category, how many of its keywords have a published article, and any gaps.
 export default async function CoveragePage() {
-  await requireAllowedUser();
   const data = await load();
 
   return (
