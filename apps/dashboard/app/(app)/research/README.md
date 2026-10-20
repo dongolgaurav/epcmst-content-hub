@@ -20,7 +20,7 @@ Max (currently anyone with the URL — there is no sign-in gate right now).
 4. Shows the drafts that come back, or a plain-language error.
 
 ## Data touched
-None. Nothing is read from or saved to the database yet.
+Searching and drafting touch no database. Pressing Approve or Reject saves the draft and the decision through the research decision route.
 
 ## States
 - Empty or too-long topic: a plain-language message, no request is sent.
@@ -29,4 +29,4 @@ None. Nothing is read from or saved to the database yet.
 - Failed: a plain-language error in a bordered notice.
 
 ## Status
-working (job B3, synthetic drafter). Approve, Edit and Reject are still switched off, and drafts are not saved yet (job B4).
+working (jobs B3 and B4). Approve (needs an "Our perspective" note), Edit and Reject are live for real drafts; sample drafts cannot be saved. Publishing is a separate step, not built here.

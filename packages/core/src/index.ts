@@ -19,6 +19,13 @@ export {
 } from "./llm/provider";
 export { createSyntheticProvider } from "./llm/synthetic";
 export { createGeminiProvider } from "./llm/gemini";
+export {
+  recordReviewDecision,
+  PERSPECTIVE_HEADING,
+  type DraftToDecide,
+  type DecisionInput,
+  type DecisionResult,
+} from "./review/record-decision";
 export { ensureAppUser } from "./auth/app-user";
 export {
   getWorkspaceBySlug,

@@ -117,7 +117,50 @@ export function ResearchForm() {
   );
 }
 
+type Decision = "idle" | "saving" | "approved" | "rejected";
+
 function DraftArticle({ draft }: { draft: Draft }) {
+  const [editing, setEditing] = useState(false);
+  const [headline, setHeadline] = useState(draft.headline);
+  const [summary, setSummary] = useState(draft.summary);
+  const [paragraphs, setParagraphs] = useState(draft.paragraphs);
+  const [perspective, setPerspective] = useState("");
+  const [take, setTake] = useState("");
+  const [decision, setDecision] = useState<Decision>("idle");
+  const [message, setMessage] = useState<string | null>(null);
+
+  const decided = decision === "approved" || decision === "rejected";
+  const locked = draft.sample || decision === "saving" || decided;
+  const fieldClass =
+    "w-full rounded-button border border-charcoal/15 bg-surface-white px-3 py-2 text-sm text-charcoal focus:border-primary focus:outline-none";
+
+  async function decide(choice: "approved" | "rejected") {
+    setDecision("saving");
+    setMessage(null);
+    try {
+      const res = await fetch("/api/research/decision", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          decision: choice,
+          take,
+          draft: { topic: draft.topic, headline, summary, paragraphs, perspective, source: draft.source },
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setDecision("idle");
+        setMessage(typeof data.error === "string" ? data.error : "Something went wrong.");
+        return;
+      }
+      setEditing(false);
+      setDecision(choice);
+    } catch {
+      setDecision("idle");
+      setMessage("Could not reach the server. Nothing was changed. Try again.");
+    }
+  }
+
   return (
     <Panel>
       <article className="space-y-4">
@@ -132,7 +175,7 @@ function DraftArticle({ draft }: { draft: Draft }) {
             </span>
           )}
           <span className="rounded-button bg-slate-navy px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-surface-white">
-            Pending review
+            {decision === "approved" ? "Approved" : decision === "rejected" ? "Rejected" : "Pending review"}
           </span>
         </div>
 
@@ -145,22 +188,61 @@ function DraftArticle({ draft }: { draft: Draft }) {
           <span>{draft.source.date}</span>
         </p>
 
-        {/* 3. Headline */}
-        <h3 className="text-2xl font-bold leading-tight tracking-heading text-charcoal md:text-3xl">
-          {draft.headline}
-        </h3>
+        {editing ? (
+          <div className="space-y-3">
+            <label className="block text-xs font-bold uppercase tracking-widest text-charcoal/70">
+              Headline
+              <input value={headline} onChange={(e) => setHeadline(e.target.value)} maxLength={200} className={`mt-1 ${fieldClass}`} />
+            </label>
+            <label className="block text-xs font-bold uppercase tracking-widest text-charcoal/70">
+              Summary
+              <input value={summary} onChange={(e) => setSummary(e.target.value)} maxLength={400} className={`mt-1 ${fieldClass}`} />
+            </label>
+            {paragraphs.map((p, i) => (
+              <label key={i} className="block text-xs font-bold uppercase tracking-widest text-charcoal/70">
+                Paragraph {i + 1}
+                <textarea
+                  value={p}
+                  rows={4}
+                  maxLength={2000}
+                  onChange={(e) => setParagraphs(paragraphs.map((x, j) => (j === i ? e.target.value : x)))}
+                  className={`mt-1 ${fieldClass}`}
+                />
+              </label>
+            ))}
+          </div>
+        ) : (
+          <>
+            {/* 3. Headline */}
+            <h3 className="text-2xl font-bold leading-tight tracking-heading text-charcoal md:text-3xl">{headline}</h3>
+            {/* 4. One-line summary */}
+            <p className="text-sm font-semibold text-charcoal/80">{summary}</p>
+            {/* 5. Body */}
+            <div className="max-w-[68ch] space-y-3 text-sm leading-relaxed text-charcoal/80">
+              {paragraphs.map((p, i) => (
+                <p key={i}>{p}</p>
+              ))}
+            </div>
+          </>
+        )}
 
-        {/* 4. One-line summary */}
-        <p className="text-sm font-semibold text-charcoal/80">{draft.summary}</p>
+        {/* 6. Our perspective: required before approving */}
+        {!draft.sample && (
+          <label className="block text-xs font-bold uppercase tracking-widest text-charcoal/70">
+            Our perspective (needed to approve, at least 40 characters)
+            <textarea
+              value={perspective}
+              onChange={(e) => setPerspective(e.target.value)}
+              rows={3}
+              maxLength={1000}
+              disabled={locked}
+              placeholder="What this means for our readers, in your words."
+              className={`mt-1 ${fieldClass}`}
+            />
+          </label>
+        )}
 
-        {/* 5. Body: 3 short paragraphs */}
-        <div className="max-w-[68ch] space-y-3 text-sm leading-relaxed text-charcoal/80">
-          {draft.paragraphs.map((p, i) => (
-            <p key={i}>{p}</p>
-          ))}
-        </div>
-
-        {/* 6. Source line */}
+        {/* 7. Source line */}
         <p className="text-xs text-charcoal/60">
           Source:{" "}
           <a href={draft.source.url} className="text-primary hover:underline">
@@ -168,17 +250,38 @@ function DraftArticle({ draft }: { draft: Draft }) {
           </a>
         </p>
 
-        {/* 7. Review note and disabled actions */}
+        {/* 8. Review note and actions */}
         <div className="space-y-3 border-t border-charcoal/10 pt-4">
           <p className="text-xs text-charcoal/60">AI-drafted. A person must review and approve before this is published.</p>
+          {!draft.sample && !locked && (
+            <input
+              value={take}
+              onChange={(e) => setTake(e.target.value)}
+              maxLength={200}
+              placeholder="Your take (optional, one line)"
+              aria-label="Your take (optional)"
+              className={fieldClass}
+            />
+          )}
+          {message && (
+            <p role="alert" className="rounded-button border border-tan-accent bg-surface-light p-3 text-sm text-charcoal">
+              {message}
+            </p>
+          )}
+          {decision === "approved" && (
+            <p role="status" className="text-sm font-bold text-primary">Approved and saved. It is ready to publish.</p>
+          )}
+          {decision === "rejected" && (
+            <p role="status" className="text-sm font-bold text-charcoal">Rejected and saved.</p>
+          )}
           <div className="flex flex-wrap gap-3">
-            <Button disabled title="Wired up in job B4">
-              Approve
+            <Button disabled={locked} onClick={() => decide("approved")} title={draft.sample ? "Sample drafts cannot be saved" : undefined}>
+              {decision === "saving" ? "Saving…" : "Approve"}
             </Button>
-            <Button variant="secondary" disabled title="Wired up in job B4">
-              Edit
+            <Button variant="secondary" disabled={locked} onClick={() => setEditing((v) => !v)}>
+              {editing ? "Done editing" : "Edit"}
             </Button>
-            <Button variant="secondary" disabled title="Wired up in job B4">
+            <Button variant="secondary" disabled={locked} onClick={() => decide("rejected")}>
               Reject
             </Button>
           </div>
