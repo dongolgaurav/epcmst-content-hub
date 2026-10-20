@@ -8,10 +8,14 @@
 // rest of the agent can be built and demoed without a live search. Default
 // is false (sample data).
 
+import { buildSearchQuery, filterByRegion, type RegionMode } from "./query";
+
 const USER_AGENT = "Mozilla/5.0 (compatible; ContentHubNewsAgent/1.0)";
 const BING_FEED_BASE = "https://www.bing.com/news/search";
 const GOOGLE_FEED_BASE = "https://news.google.com/rss/search";
+const DEFAULT_MARKET = "en-CA";
 const RESULT_LIMIT = 5;
+const REGION_FETCH_LIMIT = 20; // fetch more when filtering by region, so enough survive
 const READ_TOP_N = 3;
 const READ_TIMEOUT_MS = 8_000;
 const MAX_ARTICLE_CHARS = 6_000;
@@ -34,10 +38,19 @@ export type NewsSearchResult = {
   provider: "bing" | "google" | "sample";
   items: NewsItem[]; // up to 5, newest first
   researched: ResearchedItem[]; // the top 3 of those, with article text read in
+  regionDropped: number; // results left out for not mentioning the region
 };
 
-// The one entry point the rest of the agent calls.
-export async function getNewsForTopic(topic: string): Promise<NewsSearchResult> {
+export type SearchOptions = {
+  market?: string; // news edition, for example "en-CA"
+  regionTerms?: string[]; // place names; with none, no region rule applies
+  regionMode?: RegionMode; // default "prefer": region matches first, nothing hidden
+};
+
+// The one entry point the rest of the agent calls. "topic" is what to look
+// for; when region terms are given, each source gets its own version of the
+// query with the region added (see buildSearchQuery in query.ts).
+export async function getNewsForTopic(topic: string, options: SearchOptions = {}): Promise<NewsSearchResult> {
   if (process.env.LIVE_SEARCH_ENABLED !== "true") {
     const items = buildSampleNewsItems(topic);
     const researched = items.slice(0, READ_TOP_N).map((item) => ({
@@ -45,30 +58,49 @@ export async function getNewsForTopic(topic: string): Promise<NewsSearchResult> 
       articleText: item.snippet,
       sourceTextUnavailable: true,
     }));
-    return { usedLiveSearch: false, provider: "sample", items, researched };
+    return { usedLiveSearch: false, provider: "sample", items, researched, regionDropped: 0 };
   }
 
-  let items: NewsItem[];
-  let provider: "bing" | "google";
-  try {
-    items = await searchBingNews(topic, RESULT_LIMIT);
-    if (items.length === 0) throw new Error("Bing News RSS returned no items");
-    provider = "bing";
-  } catch {
-    items = await searchGoogleNews(topic, RESULT_LIMIT);
-    provider = "google";
-  }
+  const market = options.market ?? DEFAULT_MARKET;
+  const terms = options.regionTerms ?? [];
+  const mode = options.regionMode ?? "prefer";
+  const fetchLimit = terms.length > 0 ? REGION_FETCH_LIMIT : RESULT_LIMIT;
 
-  const researched = await Promise.all(items.slice(0, READ_TOP_N).map(readArticle));
-  return { usedLiveSearch: true, provider, items, researched };
+  // Try Bing, then Google. A source that fails, or has nothing left after the
+  // region rule, hands over to the next one.
+  const attempts: { provider: "bing" | "google"; search: () => Promise<NewsItem[]> }[] = [
+    { provider: "bing", search: () => searchBingNews(buildSearchQuery(topic, { terms }, "first"), fetchLimit, market) },
+    { provider: "google", search: () => searchGoogleNews(buildSearchQuery(topic, { terms }, "any"), fetchLimit, market) },
+  ];
+  let lastError: unknown;
+  let empty: { provider: "bing" | "google"; dropped: number } | null = null;
+  for (const { provider, search } of attempts) {
+    try {
+      const found = await search();
+      const filtered = filterByRegion(found, terms, mode);
+      const items = filtered.items.slice(0, RESULT_LIMIT);
+      if (items.length === 0) {
+        empty ??= { provider, dropped: filtered.dropped };
+        continue;
+      }
+      const researched = await Promise.all(items.slice(0, READ_TOP_N).map(readArticle));
+      return { usedLiveSearch: true, provider, items, researched, regionDropped: filtered.dropped };
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  if (empty) {
+    return { usedLiveSearch: true, provider: empty.provider, items: [], researched: [], regionDropped: empty.dropped };
+  }
+  throw lastError ?? new Error("News search failed");
 }
 
 // --- Bing News RSS ----------------------------------------------------------
 // Bing's <link> is a tracking redirect; the real article URL is in its own
 // "url" query parameter. Source name is in the "News:Source" namespaced tag.
 
-export async function searchBingNews(topic: string, limit = RESULT_LIMIT): Promise<NewsItem[]> {
-  const url = `${BING_FEED_BASE}?q=${encodeURIComponent(topic)}&format=rss`;
+export async function searchBingNews(topic: string, limit = RESULT_LIMIT, market = DEFAULT_MARKET): Promise<NewsItem[]> {
+  const url = `${BING_FEED_BASE}?q=${encodeURIComponent(topic)}&format=rss&setmkt=${encodeURIComponent(market)}`;
   const res = await fetch(url, { headers: { "User-Agent": USER_AGENT } });
   if (!res.ok) throw new Error(`Bing News RSS returned ${res.status}`);
   const xml = await res.text();
@@ -106,8 +138,9 @@ function decodeBingRedirectLink(bingLink: string): string {
 // Google's <description> is markup repeating the title and source, not a
 // real summary, so the snippet it gives is weaker than Bing's.
 
-export async function searchGoogleNews(topic: string, limit = RESULT_LIMIT): Promise<NewsItem[]> {
-  const url = `${GOOGLE_FEED_BASE}?q=${encodeURIComponent(topic)}&hl=en-CA&gl=CA&ceid=CA:en`;
+export async function searchGoogleNews(topic: string, limit = RESULT_LIMIT, market = DEFAULT_MARKET): Promise<NewsItem[]> {
+  const [lang, country = "CA"] = market.split("-");
+  const url = `${GOOGLE_FEED_BASE}?q=${encodeURIComponent(topic)}&hl=${market}&gl=${country}&ceid=${country}:${lang}`;
   const res = await fetch(url, { headers: { "User-Agent": USER_AGENT } });
   if (!res.ok) throw new Error(`Google News RSS returned ${res.status}`);
   const xml = await res.text();

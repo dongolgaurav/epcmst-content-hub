@@ -8,6 +8,7 @@ export {
   parseWorkspaceConfig,
   type WorkspaceConfig,
   type WorkspaceCategory,
+  type SearchRegion,
 } from "./config/workspace";
 export { newsFrontmatterSchema, type NewsFrontmatter } from "./content-schema";
 export { checkDraftDepth, type DraftForGuard, type GuardResult } from "./draft-guard";

@@ -1,26 +1,26 @@
 # Research
 
 ## Purpose
-Lets Max type any topic and run the news agent on it, with no stored keyword list involved. Searches for the topic and shows a short draft for each article it reads.
+Lets Max choose a keyword, what news to look for and where, then run the news agent on it. Searches for the topic and shows a short draft for each article it reads.
 
 ## Who uses it
 Max (currently anyone with the URL — there is no sign-in gate right now).
 
 ## Inputs
-- One topic typed into the box, up to 80 characters, not empty.
+- A keyword from the workspace list (the keyword the article should rank for), what to look for (a preset angle or his own words), and a region. If no workspace file can be read, a plain topic box (up to 80 characters) is shown instead.
 
 ## Outputs
 - A run status line (searching/reading/drafting, done, or an error).
 - Up to 3 drafts, each with a headline, summary, up to three short paragraphs and a source line. With live search off they are 3 clearly marked "Sample" drafts. With it on, they are "Auto-drafted from source", built from the article's own sentences (no language model); a draft whose article could not be read says "Source text unavailable".
 
 ## How it works
-1. Max types a topic and presses Research.
-2. The page checks the topic isn't empty and isn't over 80 characters before sending anything.
+1. Max picks a keyword, an angle and a region. A line under the form shows the exact search.
+2. The page checks a keyword and angle are chosen before sending anything.
 3. It calls `/api/research` with the topic and shows a single running status while it waits.
 4. Shows the drafts that come back, or a plain-language error.
 
 ## Data touched
-Searching and drafting touch no database. Pressing Approve or Reject saves the draft and the decision through the research decision route.
+Reads the workspace file (keywords, angles, regions). Searching and drafting touch no database. Pressing Approve or Reject saves the draft and the decision through the research decision route.
 
 ## States
 - Empty or too-long topic: a plain-language message, no request is sent.

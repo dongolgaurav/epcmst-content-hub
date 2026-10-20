@@ -10,7 +10,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "predev": "pnpm --filter @content-hub/design-tokens build",
     "prebuild": "pnpm --filter @content-hub/design-tokens build",
-    "pretypecheck": "pnpm --filter @content-hub/design-tokens build"
+    "pretypecheck": "pnpm --filter @content-hub/design-tokens build",
+    "test": "node --import tsx --test lib/news-agent/*.test.ts"
   },
   "dependencies": {
     "@content-hub/core": "workspace:*",

@@ -1,30 +1,34 @@
 # Research API
 
 ## Purpose
-Runs a research job for a typed-in topic and returns drafts. Step B1: returns sample data only, so the screen can be tested before real search and drafting exist.
+Runs a research job and returns drafts: it searches for news, reads the top articles and builds one short draft for each.
 
 ## Who uses it
 The Research page's form (`components/ResearchForm.tsx`). Not meant to be called directly by a person.
 
 ## Inputs
-- JSON body: `{ "topic": string }`. Rejected if empty or over 80 characters.
+JSON body, in one of two shapes:
+- Picker: `{ keyword, angle, regionId? }`. The keyword must be on the workspace's keyword list and not marked too general. The angle is what to look for, up to 120 characters. The region must be one of the workspace's regions. All three are checked on the server against the workspace file.
+- Plain topic (used when no workspace file can be read): `{ topic }`, up to 80 characters.
 
 ## Outputs
-- `{ topic, drafts: [...] }` on success.
-- `{ error: string }` with a 400 status for an empty or too-long topic, or a body that isn't valid JSON.
+- `{ topic, query, regionDropped?, drafts: [...] }` on success. `topic` is the chosen keyword, and `query` is the search text shown to the user.
+- `{ error }` with 400 for a bad choice, 404 when nothing was found, 502 when the news search fails.
 
 ## How it works
-1. Reads the topic from the request body.
-2. Rejects it if empty or longer than 80 characters.
-3. Builds 3 sample drafts, each clearly marked `sample: true` and labelled "SAMPLE" in its own text.
-4. Returns them. Nothing is searched, drafted by a model, or saved yet.
+1. Checks the request and resolves the region (place names and news edition) from the workspace file.
+2. Searches Bing News, then Google News if needed. Each gets its own version of the query, because Bing ignores OR groups. Stories that mention the region are listed first.
+3. Reads the top 3 articles and builds a draft for each with the synthetic drafter (no language model).
+4. With live search off (`LIVE_SEARCH_ENABLED` not "true"), returns 3 clearly marked sample drafts.
 
 ## Data touched
-None. No database read or write happens in this step.
+Reads the workspace file. No database read or write. Saving happens in `decision/`.
 
 ## States
-- Empty topic / too long: 400 with an `error` message.
-- Success: 200 with 3 sample drafts.
+- Bad keyword, angle or region: 400 with a plain message.
+- No stories found: 404 suggesting a different angle or region.
+- News search down: 502.
+- Success: 200 with up to 3 drafts.
 
 ## Status
-stubbed (step B1). Real search is job B2, real drafting and saving is job B3.
+working (jobs B2, B3 and the keyword, angle and region picker).

@@ -6,6 +6,16 @@ workspace: example
 client: Industry.com
 region: Springfield region
 
+search_regions:
+  - id: springfield
+    label: "Springfield region"
+    terms: ["Springfield", "Shelbyville"]
+    market: en-US
+  - id: nation
+    label: "Whole country"
+    terms: ["Freedonia"]
+    market: en-US
+
 site:
   domain: example.test
   framework: astro

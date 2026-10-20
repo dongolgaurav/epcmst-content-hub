@@ -7,6 +7,14 @@ workspace: my-workspace          # short slug, lowercase, no spaces
 client: Client Name              # display name shown in the dashboard
 region: Region name              # e.g. "Western Canada"
 
+# Optional. Regions offered on the Research page. "terms" are place names an
+# article must mention to count as in the region. "market" is the news edition.
+search_regions:
+  - id: my-region
+    label: "Region name"
+    terms: ["Place one", "Place two"]
+    market: en-CA
+
 # Brand tokens live in a separate file: config/workspaces/<slug>.brand.yaml
 brand_file: config/workspaces/my-workspace.brand.yaml
 

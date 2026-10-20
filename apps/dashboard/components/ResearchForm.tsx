@@ -1,12 +1,18 @@
 "use client";
 
-// The research form: one topic box, a button, a run status, and the
-// resulting drafts from /api/research.
+// The research form. With a workspace file it is three choices: the keyword
+// the article should rank for, what news to look for, and where. Without one
+// it falls back to a plain topic box. Results come from /api/research.
 import { useState, type FormEvent } from "react";
 import { Button } from "./Button";
 import { Panel } from "./Panel";
+import { buildSearchQuery } from "../lib/news-agent/query";
+import type { PickerOptions } from "../lib/picker-options";
 
 const MAX_TOPIC_LENGTH = 80;
+const MAX_ANGLE_LENGTH = 120;
+const CUSTOM = "__custom";
+const ANYWHERE = "";
 
 type Draft = {
   id: string;
@@ -22,72 +28,164 @@ type Draft = {
 
 type Status = "idle" | "running" | "done" | "error";
 
-export function ResearchForm() {
+const selectClass =
+  "w-full rounded-button border border-charcoal/15 bg-surface-white px-3 py-2.5 text-sm text-charcoal focus:border-primary focus:outline-none";
+const labelClass = "mb-2 block text-sm font-bold text-charcoal";
+
+export function ResearchForm({ options }: { options: PickerOptions | null }) {
   const [topic, setTopic] = useState("");
+  const [keyword, setKeyword] = useState("");
+  const [angleId, setAngleId] = useState(options?.angles[0]?.id ?? CUSTOM);
+  const [customAngle, setCustomAngle] = useState("");
+  const [regionId, setRegionId] = useState(options?.regions[0]?.id ?? ANYWHERE);
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Draft[]>([]);
+  const [note, setNote] = useState<string | null>(null);
+
+  const angleText = angleId === CUSTOM ? customAngle.trim() : (options?.angles.find((a) => a.id === angleId)?.query ?? "");
+  const region = options?.regions.find((r) => r.id === regionId);
+  const preview = angleText ? buildSearchQuery(angleText, region) : "";
+
+  function fail(message: string) {
+    setStatus("error");
+    setError(message);
+  }
 
   async function runResearch(event: FormEvent) {
     event.preventDefault();
-    const trimmed = topic.trim();
+    let payload: Record<string, string>;
 
-    if (!trimmed) {
-      setStatus("error");
-      setError("Enter a topic.");
-      return;
-    }
-    if (trimmed.length > MAX_TOPIC_LENGTH) {
-      setStatus("error");
-      setError(`Keep it under ${MAX_TOPIC_LENGTH} characters.`);
-      return;
+    if (options) {
+      if (!keyword) return fail("Choose the keyword this article should rank for.");
+      if (!angleText) return fail("Say what to look for.");
+      if (angleText.length > MAX_ANGLE_LENGTH) return fail(`Keep it under ${MAX_ANGLE_LENGTH} characters.`);
+      payload = { keyword, angle: angleText, regionId };
+    } else {
+      const trimmed = topic.trim();
+      if (!trimmed) return fail("Enter a topic.");
+      if (trimmed.length > MAX_TOPIC_LENGTH) return fail(`Keep it under ${MAX_TOPIC_LENGTH} characters.`);
+      payload = { topic: trimmed };
     }
 
     setStatus("running");
     setError(null);
+    setNote(null);
     setDrafts([]);
 
     try {
       const res = await fetch("/api/research", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ topic: trimmed }),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
-      if (!res.ok) {
-        setStatus("error");
-        setError(typeof data.error === "string" ? data.error : "Something went wrong.");
-        return;
-      }
+      if (!res.ok) return fail(typeof data.error === "string" ? data.error : "Something went wrong.");
       setDrafts(data.drafts);
+      if (regionId) setNote(`Stories that mention ${region?.label ?? "the region"} are listed first.`);
       setStatus("done");
     } catch {
-      setStatus("error");
-      setError("Could not reach the research service. Try again.");
+      fail("Could not reach the research service. Try again.");
     }
   }
 
   return (
     <div className="space-y-6">
       <Panel>
-        <form onSubmit={runResearch} className="space-y-4">
-          <div>
-            <label htmlFor="topic" className="mb-2 block text-sm font-bold text-charcoal">
-              Industry or topic
-            </label>
-            <input
-              id="topic"
-              type="text"
-              value={topic}
-              onChange={(e) => setTopic(e.target.value)}
-              maxLength={MAX_TOPIC_LENGTH}
-              placeholder="For example: wildfire season"
-              className="w-full rounded-button border border-charcoal/15 bg-surface-white px-4 py-2.5 text-sm text-charcoal focus:border-primary focus:outline-none"
-            />
-            <p className="mt-1 text-xs text-charcoal/60">
-              {topic.length}/{MAX_TOPIC_LENGTH} characters
-            </p>
-          </div>
+        <form onSubmit={runResearch} className="space-y-5">
+          {options ? (
+            <>
+              {options.usingExample && (
+                <p className="rounded-button border border-tan-accent bg-surface-light p-3 text-xs text-charcoal">
+                  Showing the example keyword list. The real client list is not available here.
+                </p>
+              )}
+
+              <div>
+                <label htmlFor="keyword" className={labelClass}>
+                  1. Keyword this article should rank for
+                </label>
+                <select id="keyword" value={keyword} onChange={(e) => setKeyword(e.target.value)} className={selectClass}>
+                  <option value="">Choose a keyword…</option>
+                  {options.categories.map((cat) => (
+                    <optgroup key={cat.id} label={cat.label}>
+                      {cat.keywords.map((k) => (
+                        <option key={k.keyword} value={k.keyword} disabled={!k.standalone}>
+                          {k.keyword}
+                          {k.standalone ? "" : " (too general on its own)"}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="angle" className={labelClass}>
+                  2. What news to look for
+                </label>
+                <select id="angle" value={angleId} onChange={(e) => setAngleId(e.target.value)} className={selectClass}>
+                  {options.angles.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.label}
+                    </option>
+                  ))}
+                  <option value={CUSTOM}>Something else…</option>
+                </select>
+                {angleId === CUSTOM && (
+                  <input
+                    type="text"
+                    value={customAngle}
+                    onChange={(e) => setCustomAngle(e.target.value)}
+                    maxLength={MAX_ANGLE_LENGTH}
+                    aria-label="What to look for"
+                    placeholder="For example: new pipeline permit approved"
+                    className={`mt-2 ${selectClass}`}
+                  />
+                )}
+              </div>
+
+              {options.regions.length > 0 && (
+                <div>
+                  <label htmlFor="region" className={labelClass}>
+                    3. Where
+                  </label>
+                  <select id="region" value={regionId} onChange={(e) => setRegionId(e.target.value)} className={selectClass}>
+                    {options.regions.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.label}
+                      </option>
+                    ))}
+                    <option value={ANYWHERE}>Anywhere</option>
+                  </select>
+                </div>
+              )}
+
+              {preview && (
+                <p className="font-mono text-xs text-charcoal/60">
+                  Searching for: <span className="text-charcoal">{preview}</span>
+                </p>
+              )}
+            </>
+          ) : (
+            <div>
+              <label htmlFor="topic" className={labelClass}>
+                Industry or topic
+              </label>
+              <input
+                id="topic"
+                type="text"
+                value={topic}
+                onChange={(e) => setTopic(e.target.value)}
+                maxLength={MAX_TOPIC_LENGTH}
+                placeholder="For example: wildfire season"
+                className="w-full rounded-button border border-charcoal/15 bg-surface-white px-4 py-2.5 text-sm text-charcoal focus:border-primary focus:outline-none"
+              />
+              <p className="mt-1 text-xs text-charcoal/60">
+                {topic.length}/{MAX_TOPIC_LENGTH} characters
+              </p>
+            </div>
+          )}
           <Button type="submit" disabled={status === "running"}>
             {status === "running" ? "Researching…" : "Research"}
           </Button>
@@ -106,6 +204,7 @@ export function ResearchForm() {
         {status === "done" && (
           <p className="mt-4 text-sm font-bold text-primary" role="status">
             Done. {drafts.length} {drafts[0]?.sample ? "sample " : ""}draft{drafts.length === 1 ? "" : "s"} below.
+            {note && <span className="block font-normal text-charcoal/70">{note}</span>}
           </p>
         )}
       </Panel>

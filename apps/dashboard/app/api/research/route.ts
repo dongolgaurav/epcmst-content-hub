@@ -5,9 +5,12 @@
 // database yet. Nothing about the topic is logged.
 import { NextResponse } from "next/server";
 import { draftFromSource } from "@/lib/news-agent/draft";
-import { getNewsForTopic } from "@/lib/news-agent/search";
+import { getNewsForTopic, type SearchOptions } from "@/lib/news-agent/search";
+import { buildSearchQuery } from "@/lib/news-agent/query";
+import { loadWorkspaceForPicker } from "@/lib/picker-options";
 
 const MAX_TOPIC_LENGTH = 80;
+const MAX_ANGLE_LENGTH = 120;
 
 export async function POST(request: Request) {
   let body: unknown;
@@ -17,32 +20,75 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Send a topic to research." }, { status: 400 });
   }
 
-  const rawTopic = (body as { topic?: unknown } | null)?.topic;
-  const topic = typeof rawTopic === "string" ? rawTopic.trim() : "";
-
-  if (!topic) {
-    return NextResponse.json({ error: "Enter a topic." }, { status: 400 });
+  const input = (body ?? {}) as { topic?: unknown; keyword?: unknown; angle?: unknown; regionId?: unknown };
+  const picked = resolveSearch(input);
+  if ("error" in picked) {
+    return NextResponse.json({ error: picked.error }, { status: 400 });
   }
-  if (topic.length > MAX_TOPIC_LENGTH) {
-    return NextResponse.json({ error: `Keep the topic under ${MAX_TOPIC_LENGTH} characters.` }, { status: 400 });
-  }
+  const { topic, search, query, options } = picked;
 
   let result;
   try {
-    result = await getNewsForTopic(topic);
+    result = await getNewsForTopic(search, options);
   } catch {
     return NextResponse.json({ error: "Could not search for news right now. Try again in a moment." }, { status: 502 });
   }
 
   if (!result.usedLiveSearch) {
-    return NextResponse.json({ topic, drafts: buildSampleDrafts(topic) });
+    return NextResponse.json({ topic, query, drafts: buildSampleDrafts(topic) });
   }
   if (result.researched.length === 0) {
-    return NextResponse.json({ error: "No recent news found for that topic. Try different wording." }, { status: 404 });
+    return NextResponse.json(
+      { error: "No recent news found for that search. Try a different angle or region." },
+      { status: 404 },
+    );
   }
 
   const drafts = result.researched.map((item, i) => draftFromSource(topic, item, i));
-  return NextResponse.json({ topic, drafts });
+  return NextResponse.json({ topic, query, regionDropped: result.regionDropped, drafts });
+}
+
+// search = what to look for; query = the full text shown to the user
+type Resolved = { topic: string; search: string; query: string; options: SearchOptions } | { error: string };
+
+// Two ways in. With an angle, the keyword, angle and region come from the
+// picker and are checked against the workspace file here, so the browser
+// cannot send its own place names or keywords. Without one, it is the plain
+// topic box (used when no workspace file can be read).
+function resolveSearch(input: { topic?: unknown; keyword?: unknown; angle?: unknown; regionId?: unknown }): Resolved {
+  if (typeof input.angle !== "string") {
+    const topic = typeof input.topic === "string" ? input.topic.trim() : "";
+    if (!topic) return { error: "Enter a topic." };
+    if (topic.length > MAX_TOPIC_LENGTH) return { error: `Keep the topic under ${MAX_TOPIC_LENGTH} characters.` };
+    return { topic, search: topic, query: topic, options: {} };
+  }
+
+  const loaded = loadWorkspaceForPicker();
+  if (!loaded) return { error: "The keyword list is not available right now." };
+  const { config } = loaded;
+
+  const keyword = typeof input.keyword === "string" ? input.keyword.trim() : "";
+  const known = config.categories.flatMap((c) => c.keywords);
+  if (!keyword || !known.includes(keyword)) return { error: "Choose a keyword from the list." };
+  const generic = config.reviewFlags.too_generic_to_target_alone.map((k) => k.toLowerCase());
+  if (generic.includes(keyword.toLowerCase())) return { error: "That keyword is too general to target on its own. Choose a more specific one." };
+
+  const angle = input.angle.trim();
+  if (!angle) return { error: "Choose what to look for." };
+  if (angle.length > MAX_ANGLE_LENGTH) return { error: `Keep the search under ${MAX_ANGLE_LENGTH} characters.` };
+
+  let region;
+  if (typeof input.regionId === "string" && input.regionId) {
+    region = config.searchRegions.find((r) => r.id === input.regionId);
+    if (!region) return { error: "Choose a region from the list." };
+  }
+
+  return {
+    topic: keyword,
+    search: angle,
+    query: buildSearchQuery(angle, region),
+    options: region ? { market: region.market, regionTerms: region.terms } : {},
+  };
 }
 
 // Three angles so the three sample drafts read differently from each other,

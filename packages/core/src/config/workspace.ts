@@ -15,10 +15,20 @@ const categorySchema = z.object({
   keywords: z.array(z.string().min(1)).min(1),
 });
 
+// Where news is searched for. "terms" are place names an article must mention
+// to count as in the region; "market" is the news edition to ask for (en-CA).
+const regionSchema = z.object({
+  id: z.string().min(1),
+  label: z.string().min(1),
+  terms: z.array(z.string().min(1)).min(1),
+  market: z.string().default("en-CA"),
+});
+
 const workspaceFileSchema = z.object({
   workspace: z.string().min(1),
   client: z.string().min(1),
   region: z.string().min(1),
+  search_regions: z.array(regionSchema).default([]),
   brand_file: z.string().optional(),
   enabled_streams: z.array(z.string()).default(["news"]),
   seo_targets: z.object({
@@ -58,11 +68,13 @@ const workspaceFileSchema = z.object({
 });
 
 export type WorkspaceCategory = z.infer<typeof categorySchema>;
+export type SearchRegion = z.infer<typeof regionSchema>;
 
 export type WorkspaceConfig = {
   slug: string;
   client: string;
   region: string;
+  searchRegions: SearchRegion[];
   brandFile: string | null;
   enabledStreams: string[];
   primaryTargets: string[];
@@ -81,6 +93,7 @@ export function parseWorkspaceConfig(raw: unknown): WorkspaceConfig {
     slug: f.workspace,
     client: f.client,
     region: f.region,
+    searchRegions: f.search_regions,
     brandFile: f.brand_file ?? null,
     enabledStreams: f.enabled_streams,
     primaryTargets: f.seo_targets.primary_proposed,
