@@ -1,8 +1,11 @@
-// Step B1 only: returns 3 clearly labelled SAMPLE drafts so the research
-// screen can be tested end to end before real search and drafting exist
-// (jobs B2 and B3). No search runs here, no LLM is called, and nothing is
-// saved to the database yet. Nothing about the topic is logged.
+// Research route. Searches for the topic (live only when LIVE_SEARCH_ENABLED
+// is "true"), then builds one draft per article read with the synthetic
+// drafter (plain code, no LLM call). With live search off, it returns the
+// 3 clearly labelled SAMPLE drafts instead. Nothing is saved to the
+// database yet. Nothing about the topic is logged.
 import { NextResponse } from "next/server";
+import { draftFromSource } from "@/lib/news-agent/draft";
+import { getNewsForTopic } from "@/lib/news-agent/search";
 
 const MAX_TOPIC_LENGTH = 80;
 
@@ -24,7 +27,22 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: `Keep the topic under ${MAX_TOPIC_LENGTH} characters.` }, { status: 400 });
   }
 
-  return NextResponse.json({ topic, drafts: buildSampleDrafts(topic) });
+  let result;
+  try {
+    result = await getNewsForTopic(topic);
+  } catch {
+    return NextResponse.json({ error: "Could not search for news right now. Try again in a moment." }, { status: 502 });
+  }
+
+  if (!result.usedLiveSearch) {
+    return NextResponse.json({ topic, drafts: buildSampleDrafts(topic) });
+  }
+  if (result.researched.length === 0) {
+    return NextResponse.json({ error: "No recent news found for that topic. Try different wording." }, { status: 404 });
+  }
+
+  const drafts = result.researched.map((item, i) => draftFromSource(topic, item, i));
+  return NextResponse.json({ topic, drafts });
 }
 
 // Three angles so the three sample drafts read differently from each other,
@@ -84,6 +102,8 @@ function buildSampleDrafts(topic: string) {
     return {
       id: `sample-${i + 1}`,
       sample: true as const,
+      drafter: "synthetic" as const,
+      sourceTextUnavailable: true,
       status: "pending_review" as const,
       topic,
       headline: angle.headline(topic),

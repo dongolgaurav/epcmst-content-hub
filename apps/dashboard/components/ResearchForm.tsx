@@ -1,7 +1,7 @@
 "use client";
 
 // The research form: one topic box, a button, a run status, and the
-// resulting drafts. Step B1 only talks to the sample /api/research route.
+// resulting drafts from /api/research.
 import { useState, type FormEvent } from "react";
 import { Button } from "./Button";
 import { Panel } from "./Panel";
@@ -15,7 +15,8 @@ type Draft = {
   topic: string;
   headline: string;
   summary: string;
-  paragraphs: [string, string, string];
+  paragraphs: string[];
+  sourceTextUnavailable: boolean;
   source: { name: string; url: string; date: string };
 };
 
@@ -94,7 +95,7 @@ export function ResearchForm() {
 
         {status === "running" && (
           <p className="mt-4 text-sm text-charcoal/70" role="status">
-            Searching, reading and drafting… (this step uses sample data only)
+            Searching, reading and drafting…
           </p>
         )}
         {status === "error" && error && (
@@ -104,7 +105,7 @@ export function ResearchForm() {
         )}
         {status === "done" && (
           <p className="mt-4 text-sm font-bold text-primary" role="status">
-            Done. {drafts.length} sample draft{drafts.length === 1 ? "" : "s"} below.
+            Done. {drafts.length} {drafts[0]?.sample ? "sample " : ""}draft{drafts.length === 1 ? "" : "s"} below.
           </p>
         )}
       </Panel>
@@ -123,8 +124,13 @@ function DraftArticle({ draft }: { draft: Draft }) {
         {/* 1. Status pills */}
         <div className="flex flex-wrap gap-2">
           <span className="rounded-button bg-tan-accent px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-surface-white">
-            Sample
+            {draft.sample ? "Sample" : "Auto-drafted from source"}
           </span>
+          {draft.sourceTextUnavailable && !draft.sample && (
+            <span className="rounded-button bg-charcoal/70 px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-surface-white">
+              Source text unavailable
+            </span>
+          )}
           <span className="rounded-button bg-slate-navy px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-surface-white">
             Pending review
           </span>
@@ -158,7 +164,7 @@ function DraftArticle({ draft }: { draft: Draft }) {
         <p className="text-xs text-charcoal/60">
           Source:{" "}
           <a href={draft.source.url} className="text-primary hover:underline">
-            Sample source
+            {draft.sample ? "Sample source" : draft.source.name}
           </a>
         </p>
 
