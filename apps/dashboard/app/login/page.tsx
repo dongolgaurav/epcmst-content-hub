@@ -1,0 +1,73 @@
+"use client";
+
+// One page for both: sign in, or create an account.
+import { useActionState, useState } from "react";
+import brand from "@content-hub/design-tokens/brand.json";
+import { Panel } from "../../components/Panel";
+import { signIn, signUp, type AuthState } from "./actions";
+
+const initial: AuthState = { error: null, notice: null };
+const fieldClass =
+  "mt-1 w-full rounded-button border border-charcoal/15 bg-surface-white px-3 py-2.5 text-sm text-charcoal focus:border-primary focus:outline-none";
+
+export default function LoginPage() {
+  const [creating, setCreating] = useState(false);
+  const [state, formAction, pending] = useActionState(creating ? signUp : signIn, initial);
+
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-surface-light px-6">
+      <div className="w-full max-w-sm space-y-6">
+        <p className="text-center text-lg font-bold tracking-heading text-charcoal">{brand.wordmark}</p>
+        <Panel>
+          <h1 className="text-2xl font-bold tracking-heading text-charcoal">
+            {creating ? "Create an account" : "Sign in"}
+          </h1>
+          <form action={formAction} className="mt-6 space-y-4" key={creating ? "create" : "signin"}>
+            <label className="block text-xs font-bold uppercase tracking-widest text-charcoal/70">
+              Email
+              <input name="email" type="email" autoComplete="email" required className={fieldClass} />
+            </label>
+            <label className="block text-xs font-bold uppercase tracking-widest text-charcoal/70">
+              Password
+              <input
+                name="password"
+                type="password"
+                autoComplete={creating ? "new-password" : "current-password"}
+                minLength={creating ? 8 : undefined}
+                required
+                className={fieldClass}
+              />
+            </label>
+            {creating && <p className="text-xs text-charcoal/60">At least 8 characters.</p>}
+
+            {state.error && (
+              <p role="alert" className="rounded-button border border-tan-accent bg-surface-light p-3 text-sm text-charcoal">
+                {state.error}
+              </p>
+            )}
+            {state.notice && (
+              <p role="status" className="rounded-button border border-primary p-3 text-sm text-charcoal">
+                {state.notice}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={pending}
+              className="w-full rounded-button bg-primary px-5 py-3 text-sm font-bold uppercase tracking-wide text-surface-white hover:opacity-90 disabled:opacity-60"
+            >
+              {pending ? "One moment…" : creating ? "Create account" : "Sign in"}
+            </button>
+          </form>
+
+          <p className="mt-6 text-center text-sm text-charcoal/70">
+            {creating ? "Already have an account?" : "New here?"}{" "}
+            <button type="button" onClick={() => setCreating(!creating)} className="font-bold text-primary hover:underline">
+              {creating ? "Sign in" : "Create an account"}
+            </button>
+          </p>
+        </Panel>
+      </div>
+    </main>
+  );
+}

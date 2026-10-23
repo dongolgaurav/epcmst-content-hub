@@ -15,7 +15,7 @@ Every variable is listed in `.env.example` with its use and whether it is secret
 
 Set these in each Vercel project under **Settings → Environment Variables**.
 
-**Dashboard**: `DATABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `ALLOWED_EMAIL`, `WORKSPACE_SLUG`, `LLM_PROVIDER`, `GEMINI_API_KEY` (when used), `GEMINI_MODEL` (when used), `PUBLISH_ADAPTER`, `EXPORT_DIR`, `FEATURE_GITHUB_PUBLISH`, `CRON_SECRET`.
+**Dashboard**: `DATABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `WORKSPACE_SLUG`, `LLM_PROVIDER`, `GEMINI_API_KEY` (when used), `GEMINI_MODEL` (when used), `PUBLISH_ADAPTER`, `EXPORT_DIR`, `FEATURE_GITHUB_PUBLISH`, `CRON_SECRET`.
 
 **Hub**: `HUB_DATABASE_URL`, `HUB_WORKSPACE`.
 
@@ -26,7 +26,7 @@ Only `NEXT_PUBLIC_*` values are sent to the browser. Everything else is secret.
 - Create one Supabase project for the workspace.
 - `DATABASE_URL` uses the pooled connection string with the owner role. Prepared statements are off (see `packages/core/src/db/client.ts`).
 - `HUB_DATABASE_URL` uses a separate role that can only `SELECT` from `content_item`, `workspace` and `keyword`. Create that role when the database is set up. The hub must never receive the owner credential.
-- Enable the Google provider under **Authentication → Providers**. Add the dashboard's callback URL, `<dashboard-url>/auth/callback`, to the allowed redirect URLs.
+- Under **Authentication → Sign In / Providers**, switch on the Email provider. Switch off "Confirm email" for the course demo, so a new account can sign in straight away.
 - Migrations are generated into `supabase/migrations/`. They are applied only when the owner confirms the database state (see `docs/decisions.md`, O-01).
 
 ## Scheduled signal capture

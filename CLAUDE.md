@@ -56,7 +56,7 @@ Nothing Max or a reader sees may say "commit", "branch", "PR", "schema" or "vali
 No hard-coded colours in components. Use tokens from `packages/design-tokens`. Brand values come from `config/workspaces/<workspace>.brand.yaml`.
 
 ## Sign-in
-Google, through Supabase Auth. Access is limited to the email in `ALLOWED_EMAIL`. NextAuth was removed.
+Email and password, through Supabase Auth. Anyone can create an account (needed for the course demo; see D-10 in docs/decisions.md). Every page and API route checks the session. Row Level Security is on for every table (`supabase/migrations/0001_enable_row_level_security.sql`). NextAuth and Google sign-in were removed.
 
 ## Next.js
 This repo uses Next 16. Before writing Next code, read the bundled docs in `node_modules/next/dist/docs/`. Use `proxy.ts`, not `middleware.ts`.

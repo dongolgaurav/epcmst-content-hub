@@ -1,17 +1,18 @@
 // Records Approve / Reject (Edit is part of Approve: the screen sends the
 // edited text). The check that a draft is deep enough to approve happens here
-// on the server, not in the browser. Sign-in is switched off for now, so every
-// decision is attributed to one fixed owner user.
+// on the server, not in the browser. Each decision is attributed to the
+// signed-in person.
 import { NextResponse } from "next/server";
 import { recordReviewDecision, type DraftToDecide } from "@content-hub/core";
 import { getDb } from "@/lib/db";
-
-// Stands in for the signed-in user until sign-in is restored.
-const OWNER_AUTH_ID = "00000000-0000-0000-0000-000000000001";
+import { getCurrentUser } from "@/lib/session";
 
 const LIMITS = { headline: 200, summary: 400, paragraph: 2_000, paragraphs: 6, perspective: 1_000, take: 200, reason: 500 };
 
 export async function POST(request: Request) {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: "Sign in to continue." }, { status: 401 });
+
   let body: unknown;
   try {
     body = await request.json();
@@ -25,7 +26,7 @@ export async function POST(request: Request) {
   try {
     const result = await recordReviewDecision(getDb(), {
       workspaceSlug: process.env.WORKSPACE_SLUG ?? "example",
-      owner: { authUserId: OWNER_AUTH_ID, email: process.env.ALLOWED_EMAIL ?? "owner@local" },
+      owner: { authUserId: user.id, email: user.email ?? "unknown" },
       decision: parsed.decision,
       draft: parsed.draft,
       take: parsed.take,

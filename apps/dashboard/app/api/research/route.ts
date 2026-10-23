@@ -8,11 +8,14 @@ import { draftFromSource } from "@/lib/news-agent/draft";
 import { getNewsForTopic, type SearchOptions } from "@/lib/news-agent/search";
 import { buildSearchQuery } from "@/lib/news-agent/query";
 import { loadWorkspaceForPicker } from "@/lib/picker-options";
+import { getCurrentUser } from "@/lib/session";
 
 const MAX_TOPIC_LENGTH = 80;
 const MAX_ANGLE_LENGTH = 120;
 
 export async function POST(request: Request) {
+  if (!(await getCurrentUser())) return NextResponse.json({ error: "Sign in to continue." }, { status: 401 });
+
   let body: unknown;
   try {
     body = await request.json();

@@ -2,6 +2,12 @@
 
 Each decision has a date and a reason. Newest first within each group.
 
+## Decided (2026-10-23)
+
+**D-10 Auth: email and password, open sign-up.** Replaces D-01's Google sign-in and `ALLOWED_EMAIL` limit. Google Cloud setup kept blocking the project, and the course demo needs anyone to be able to create an account. Each signed-in person gets an `app_user` row on first sign-in, and decisions are attributed to them. Reason: simplest working sign-in on the deployed site. To lock it down again later, switch off "Allow new users to sign up" in Supabase and re-add an allow-list check in `lib/session.ts`.
+
+**D-11 Row Level Security on every table.** Rules: people see and change only their own user row, reviews and activity; signed-in people read the shared content tables; nobody writes shared tables from the browser. The dashboard server writes with the owner connection, which these rules do not apply to. Hub read-only role still needs its own SELECT rule when created.
+
 ## Decided (2026-10-06)
 
 **D-01 Auth: Supabase Auth, Google provider.** One app user (Max) is stored in `app_user`. NextAuth was removed. Access is limited to the email in `ALLOWED_EMAIL`. Reason: the brief allows Supabase for hosted Postgres and Auth only, so one provider covers both.

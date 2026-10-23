@@ -1,0 +1,47 @@
+// Keeps the Supabase session fresh and sends signed-out visitors to /login.
+// Pages and API routes also check the session themselves: this is the first
+// gate, not the only one.
+import { createServerClient } from "@supabase/ssr";
+import { NextResponse, type NextRequest } from "next/server";
+
+export async function proxy(request: NextRequest) {
+  let response = NextResponse.next({ request });
+
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "",
+    {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
+        },
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+          response = NextResponse.next({ request });
+          cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+        },
+      },
+    },
+  );
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const path = request.nextUrl.pathname;
+  const isApi = path.startsWith("/api");
+  const isPublic = path.startsWith("/login");
+  if (!user && !isPublic) {
+    // API calls get a plain 401 they can show, not a redirect to a web page.
+    if (isApi) return NextResponse.json({ error: "Sign in to continue." }, { status: 401 });
+    return NextResponse.redirect(new URL("/login", request.url));
+  }
+  // A signed-in person has no reason to see the login page.
+  if (user && isPublic) return NextResponse.redirect(new URL("/inbox", request.url));
+
+  return response;
+}
+
+export const config = {
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+};

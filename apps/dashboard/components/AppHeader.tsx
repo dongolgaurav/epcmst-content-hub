@@ -4,15 +4,17 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import brand from "@content-hub/design-tokens/brand.json";
+import { signOut } from "../app/login/actions";
 
 const nav = [
   { href: "/research", label: "Research" },
   { href: "/inbox", label: "Inbox" },
   { href: "/coverage", label: "Coverage" },
+  { href: "/my-decisions", label: "My decisions" },
   { href: "/settings", label: "Settings" },
 ];
 
-export function AppHeader() {
+export function AppHeader({ email }: { email: string }) {
   const pathname = usePathname();
   return (
     <header className="sticky top-0 z-40 border-b border-charcoal/15 bg-surface-white shadow-sm">
@@ -38,6 +40,12 @@ export function AppHeader() {
             })}
           </ul>
         </nav>
+        <form action={signOut} className="flex items-center gap-3 text-xs">
+          <span className="hidden text-charcoal/60 md:inline" title="Signed in as">{email}</span>
+          <button type="submit" className="font-bold uppercase tracking-wide text-charcoal hover:text-primary">
+            Sign out
+          </button>
+        </form>
       </div>
     </header>
   );
