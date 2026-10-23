@@ -11,7 +11,9 @@
   "scripts": {
     "seed": "node --env-file-if-exists=../../apps/dashboard/.env.local --import tsx scripts/seed-keyword-taxonomy.ts",
     "db:generate": "drizzle-kit generate --config drizzle.config.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "seed:demo": "node --env-file-if-exists=../../apps/dashboard/.env.local --import tsx scripts/seed-synthetic.ts",
+    "seed:wipe": "node --env-file-if-exists=../../apps/dashboard/.env.local --import tsx scripts/seed-synthetic.ts --wipe-only"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.3",
