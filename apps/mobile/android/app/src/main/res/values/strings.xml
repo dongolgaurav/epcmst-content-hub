@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Industry.com</string>
+    <string name="title_activity_main">Industry.com</string>
+    <string name="package_name">ca.mru.industrycom</string>
+    <string name="custom_url_scheme">ca.mru.industrycom</string>
+</resources>

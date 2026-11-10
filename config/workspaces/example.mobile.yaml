@@ -1,0 +1,14 @@
+# config/workspaces/example.mobile.yaml
+# The native app shell (Capacitor) for the example workspace. Fictional values,
+# safe to commit. The app name comes from the brand file's wordmark.
+
+# Permanent once an app is in a store, so settle it before any store submission.
+# Reverse-domain style.
+app_id: "ca.mru.industrycom"
+
+# The live site the app loads inside its native window.
+server_url: "https://epcmst-content-hub.vercel.app"
+
+# Shown by the app when the site cannot load (no connection, site down).
+offline_title: "Can't reach the site"
+offline_message: "Check your internet connection, then try again."

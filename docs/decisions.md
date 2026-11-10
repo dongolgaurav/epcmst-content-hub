@@ -2,6 +2,10 @@
 
 Each decision has a date and a reason. Newest first within each group.
 
+## Decided (2026-11-10)
+
+**D-12 Mobile: Capacitor shell around the live site.** `apps/mobile` wraps the dashboard's live website in native Android and iOS projects, loading it through `server.url` and showing an offline page if it cannot load. The app id, site address and wording are in `config/workspaces/<slug>.mobile.yaml`, so the code stays client-neutral. Reason: no second codebase, and every change to the site reaches the app at once. Open: the app id `ca.mru.industrycom` is a placeholder and is permanent once an app is in a store.
+
 ## Decided (2026-10-23)
 
 **D-10 Auth: email and password, open sign-up.** Replaces D-01's Google sign-in and `ALLOWED_EMAIL` limit. Google Cloud setup kept blocking the project, and the course demo needs anyone to be able to create an account. Each signed-in person gets an `app_user` row on first sign-in, and decisions are attributed to them. Reason: simplest working sign-in on the deployed site. To lock it down again later, switch off "Allow new users to sign up" in Supabase and re-add an allow-list check in `lib/session.ts`.
