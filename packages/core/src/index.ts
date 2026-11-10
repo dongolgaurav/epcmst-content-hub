@@ -27,6 +27,15 @@ export {
   type DecisionInput,
   type DecisionResult,
 } from "./review/record-decision";
+export {
+  saveDraftsForReview,
+  decideOnItem,
+  type DraftToSave,
+  type SavedDraft,
+  type SaveDraftsResult,
+  type DecideOnItemInput,
+  type DecideOnItemResult,
+} from "./review/drafts";
 export { ensureAppUser } from "./auth/app-user";
 export {
   getWorkspaceBySlug,

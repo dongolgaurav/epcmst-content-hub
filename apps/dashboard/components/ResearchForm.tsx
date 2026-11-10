@@ -3,6 +3,7 @@
 // The research form. With a workspace file it is three choices: the keyword
 // the article should rank for, what news to look for, and where. Without one
 // it falls back to a plain topic box. Results come from /api/research.
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { Button } from "./Button";
 import { Panel } from "./Panel";
@@ -24,6 +25,8 @@ type Draft = {
   paragraphs: string[];
   sourceTextUnavailable: boolean;
   source: { name: string; url: string; date: string };
+  contentItemId?: string; // set when the draft was added to the Inbox
+  savedStatus?: string; // its status there, e.g. "in_review"
 };
 
 type Status = "idle" | "running" | "done" | "error";
@@ -42,6 +45,7 @@ export function ResearchForm({ options }: { options: PickerOptions | null }) {
   const [error, setError] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [note, setNote] = useState<string | null>(null);
+  const [saveNote, setSaveNote] = useState<string | null>(null);
 
   const angleText = angleId === CUSTOM ? customAngle.trim() : (options?.angles.find((a) => a.id === angleId)?.query ?? "");
   const region = options?.regions.find((r) => r.id === regionId);
@@ -71,6 +75,7 @@ export function ResearchForm({ options }: { options: PickerOptions | null }) {
     setStatus("running");
     setError(null);
     setNote(null);
+    setSaveNote(null);
     setDrafts([]);
 
     try {
@@ -82,6 +87,7 @@ export function ResearchForm({ options }: { options: PickerOptions | null }) {
       const data = await res.json();
       if (!res.ok) return fail(typeof data.error === "string" ? data.error : "Something went wrong.");
       setDrafts(data.drafts);
+      setSaveNote(typeof data.saveNote === "string" ? data.saveNote : null);
       if (regionId) setNote(`Stories that mention ${region?.label ?? "the region"} are listed first.`);
       setStatus("done");
     } catch {
@@ -204,6 +210,10 @@ export function ResearchForm({ options }: { options: PickerOptions | null }) {
         {status === "done" && (
           <p className="mt-4 text-sm font-bold text-primary" role="status">
             Done. {drafts.length} {drafts[0]?.sample ? "sample " : ""}draft{drafts.length === 1 ? "" : "s"} below.
+            {drafts.some((d) => d.contentItemId) && (
+              <span className="block font-normal text-charcoal/70">Added to your Inbox, so they are kept if you leave this page.</span>
+            )}
+            {saveNote && <span className="block font-normal text-charcoal/70">{saveNote}</span>}
             {note && <span className="block font-normal text-charcoal/70">{note}</span>}
           </p>
         )}
@@ -225,7 +235,9 @@ function DraftArticle({ draft }: { draft: Draft }) {
   const [paragraphs, setParagraphs] = useState(draft.paragraphs);
   const [perspective, setPerspective] = useState("");
   const [take, setTake] = useState("");
-  const [decision, setDecision] = useState<Decision>("idle");
+  const [decision, setDecision] = useState<Decision>(
+    draft.savedStatus === "approved" || draft.savedStatus === "published" ? "approved" : draft.savedStatus === "rejected" ? "rejected" : "idle",
+  );
   const [message, setMessage] = useState<string | null>(null);
 
   const decided = decision === "approved" || decision === "rejected";
@@ -372,6 +384,14 @@ function DraftArticle({ draft }: { draft: Draft }) {
           )}
           {decision === "rejected" && (
             <p role="status" className="text-sm font-bold text-charcoal">Rejected and saved.</p>
+          )}
+          {draft.contentItemId && (
+            <p className="text-xs text-charcoal/70">
+              Saved in your Inbox.{" "}
+              <Link href={`/review/${draft.contentItemId}`} className="font-bold text-primary hover:underline">
+                Open the full review page
+              </Link>
+            </p>
           )}
           <div className="flex flex-wrap gap-3">
             <Button disabled={locked} onClick={() => decide("approved")} title={draft.sample ? "Sample drafts cannot be saved" : undefined}>

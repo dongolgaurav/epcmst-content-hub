@@ -20,7 +20,7 @@ Max (currently anyone with the URL — there is no sign-in gate right now).
 4. Shows the drafts that come back, or a plain-language error.
 
 ## Data touched
-Reads the workspace file (keywords, angles, regions). Searching and drafting touch no database. Pressing Approve or Reject saves the draft and the decision through the research decision route.
+Reads the workspace file (keywords, angles, regions). Real drafts (not samples) are added to the Inbox as soon as they are made, so they are kept if the page is closed. A source already saved is left as it is. Pressing Approve or Reject on this page saves the decision through the research decision route.
 
 ## States
 - Empty or too-long topic: a plain-language message, no request is sent.
@@ -29,4 +29,4 @@ Reads the workspace file (keywords, angles, regions). Searching and drafting tou
 - Failed: a plain-language error in a bordered notice.
 
 ## Status
-working (jobs B3 and B4). Approve (needs an "Our perspective" note), Edit and Reject are live for real drafts; sample drafts cannot be saved. Publishing is a separate step, not built here.
+working. Real drafts go to the Inbox and each links to the full review page. Approve (needs an "Our perspective" note), Edit and Reject also work here. Sample drafts are never saved. Publishing is a separate step, not built here.

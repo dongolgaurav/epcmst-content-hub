@@ -104,7 +104,7 @@ export async function recordReviewDecision(db: Db, input: DecisionInput): Promis
   });
 }
 
-function buildBody(draft: DraftToDecide): string {
+export function buildBody(draft: Pick<DraftToDecide, "paragraphs" | "perspective">): string {
   const parts = draft.paragraphs.map((p) => p.trim()).filter(Boolean);
   const perspective = draft.perspective.trim();
   if (perspective) parts.push(`## ${PERSPECTIVE_HEADING}`, perspective);
@@ -113,7 +113,7 @@ function buildBody(draft: DraftToDecide): string {
 
 // Readable slug plus a short hash of the source link, so two articles with the
 // same headline do not collide on the (workspace, stream, slug) rule.
-function makeSlug(headline: string, sourceUrl: string): string {
+export function makeSlug(headline: string, sourceUrl: string): string {
   const words = headline
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")

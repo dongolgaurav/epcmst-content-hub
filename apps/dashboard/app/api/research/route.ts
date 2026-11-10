@@ -1,10 +1,12 @@
 // Research route. Searches for the topic (live only when LIVE_SEARCH_ENABLED
 // is "true"), then builds one draft per article read with the synthetic
 // drafter (plain code, no LLM call). With live search off, it returns the
-// 3 clearly labelled SAMPLE drafts instead. Nothing is saved to the
-// database yet. Nothing about the topic is logged.
+// 3 clearly labelled SAMPLE drafts instead, which are never saved. Real drafts
+// are added to the Inbox as they are made. Nothing about the topic is logged.
 import { NextResponse } from "next/server";
+import { saveDraftsForReview } from "@content-hub/core";
 import { draftFromSource } from "@/lib/news-agent/draft";
+import { getDb } from "@/lib/db";
 import { getNewsForTopic, type SearchOptions } from "@/lib/news-agent/search";
 import { buildSearchQuery } from "@/lib/news-agent/query";
 import { loadWorkspaceForPicker } from "@/lib/picker-options";
@@ -48,7 +50,29 @@ export async function POST(request: Request) {
   }
 
   const drafts = result.researched.map((item, i) => draftFromSource(topic, item, i));
-  return NextResponse.json({ topic, query, regionDropped: result.regionDropped, drafts });
+
+  // Put the drafts in the Inbox so they are not lost if the page is closed. A
+  // failure here does not stop the search: the drafts still come back.
+  let saveNote: string | undefined;
+  let saved = drafts.map((d) => ({ ...d, contentItemId: undefined as string | undefined, savedStatus: undefined as string | undefined }));
+  try {
+    const out = await saveDraftsForReview(getDb(), {
+      workspaceSlug: process.env.WORKSPACE_SLUG ?? "example",
+      drafts: drafts.map((d) => ({ topic: d.topic, headline: d.headline, summary: d.summary, paragraphs: d.paragraphs, source: d.source })),
+    });
+    if (out.ok) {
+      saved = drafts.map((d) => {
+        const hit = out.items.find((i) => i.sourceUrl === d.source.url);
+        return { ...d, contentItemId: hit?.contentItemId, savedStatus: hit?.status };
+      });
+    } else {
+      saveNote = "These drafts could not be added to your Inbox.";
+    }
+  } catch {
+    saveNote = "These drafts could not be added to your Inbox.";
+  }
+
+  return NextResponse.json({ topic, query, regionDropped: result.regionDropped, saveNote, drafts: saved });
 }
 
 // search = what to look for; query = the full text shown to the user

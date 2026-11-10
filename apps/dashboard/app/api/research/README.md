@@ -12,7 +12,7 @@ JSON body, in one of two shapes:
 - Plain topic (used when no workspace file can be read): `{ topic }`, up to 80 characters.
 
 ## Outputs
-- `{ topic, query, regionDropped?, drafts: [...] }` on success. `topic` is the chosen keyword, and `query` is the search text shown to the user.
+- `{ topic, query, regionDropped?, saveNote?, drafts: [...] }` on success. `topic` is the chosen keyword, and `query` is the search text shown to the user. Each real draft also carries `contentItemId` and `savedStatus` once it is in the Inbox. `saveNote` appears if saving failed.
 - `{ error }` with 400 for a bad choice, 404 when nothing was found, 502 when the news search fails.
 
 ## How it works
@@ -22,7 +22,7 @@ JSON body, in one of two shapes:
 4. With live search off (`LIVE_SEARCH_ENABLED` not "true"), returns 3 clearly marked sample drafts.
 
 ## Data touched
-Reads the workspace file. No database read or write. Saving happens in `decision/`.
+Reads the workspace file. For real drafts it writes one Inbox item per article (status "in review") and an activity entry, and leaves an article that was already saved untouched. Sample drafts are never saved. Decisions are saved in `decision/`.
 
 ## States
 - Bad keyword, angle or region: 400 with a plain message.
@@ -31,4 +31,4 @@ Reads the workspace file. No database read or write. Saving happens in `decision
 - Success: 200 with up to 3 drafts.
 
 ## Status
-working (jobs B2, B3 and the keyword, angle and region picker).
+working (search, drafting, the picker, and saving drafts to the Inbox).
