@@ -11,7 +11,8 @@
     "predev": "pnpm --filter @content-hub/design-tokens build",
     "prebuild": "pnpm --filter @content-hub/design-tokens build",
     "pretypecheck": "pnpm --filter @content-hub/design-tokens build",
-    "test": "node --import tsx --test lib/news-agent/*.test.ts"
+    "test": "node --import tsx --test lib/news-agent/*.test.ts",
+    "icons": "node scripts/build-icons.mjs"
   },
   "dependencies": {
     "@content-hub/core": "workspace:*",
@@ -29,6 +30,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.3.7",
+    "sharp": "^0.35.5",
     "tailwindcss": "^4",
     "typescript": "^5.9.0"
   }

@@ -12,7 +12,15 @@ const { brand, source, usedFallback } = loadBrand(repoRoot, slug);
 const out = path.join(packageRoot, "dist");
 mkdirSync(out, { recursive: true });
 writeFileSync(path.join(out, "tokens.css"), brandToCss(brand));
-writeFileSync(path.join(out, "brand.json"), JSON.stringify({ wordmark: brand.wordmark }, null, 2));
+// themeColor and backgroundColor are for the home-screen shortcut (web manifest).
+writeFileSync(
+  path.join(out, "brand.json"),
+  JSON.stringify(
+    { wordmark: brand.wordmark, themeColor: brand.color.primary_blue, backgroundColor: brand.color.surface_light },
+    null,
+    2,
+  ),
+);
 
 console.log(`design tokens written from: ${source}`);
 if (usedFallback) {

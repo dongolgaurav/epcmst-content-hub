@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Example workspace app icon">
+  <title>Example workspace app icon</title>
+  <rect width="512" height="512" rx="112" fill="#1c1f24"/>
+  <path d="M96 250 L176 150 V210 L256 150 V210 L336 150 V210 L416 150 V370 H96 Z" fill="#0f6e4f" stroke="#0f6e4f" stroke-width="12" stroke-linejoin="round"/>
+  <rect x="136" y="244" width="240" height="20" rx="10" fill="#b08d57"/>
+  <rect x="136" y="288" width="240" height="14" rx="7" fill="#ffffff" opacity="0.85"/>
+  <rect x="136" y="324" width="150" height="14" rx="7" fill="#ffffff" opacity="0.85"/>
+</svg>

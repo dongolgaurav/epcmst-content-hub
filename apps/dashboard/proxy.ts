@@ -42,6 +42,8 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
+// The icons and the home-screen manifest must load without signing in: a phone
+// asks for them before and outside any session. They hold no private data.
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|icon|apple-icon).*)"],
 };
