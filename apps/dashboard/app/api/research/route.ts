@@ -62,7 +62,7 @@ export async function POST(request: Request) {
   const model = process.env.OPENROUTER_MODEL ?? "";
   const perspectives = await Promise.all(
     drafts.map((d) =>
-      provider && loaded && !d.sourceTextUnavailable
+      provider && loaded
         ? suggestPerspective(provider, {
             headline: d.headline,
             summary: d.summary,
