@@ -18,6 +18,7 @@ Anyone visiting the dashboard without a session. Signed-in people are sent on to
 2. The form calls a server action in `actions.ts`, which asks Supabase Auth to check or create the account.
 3. On first sign-in the person's own user row is created, so their decisions can be recorded under their name.
 4. Sign out (in the header) clears the session and returns here.
+5. "Forgot your password?" opens the forgot-password page, which emails a link to choose a new one.
 
 ## Data touched
 Supabase Auth (the account and session) and the `app_user` table (one row per person).
@@ -27,6 +28,7 @@ Supabase Auth (the account and session) and the `app_user` table (one row per pe
 - Email already used: asks the person to sign in instead.
 - Account creation switched off in Supabase: says so.
 - Too many attempts: asks the person to wait a minute.
+- Arrived after choosing a new password: "Password updated. Sign in with your new password."
 
 ## Status
 working. Anyone can create an account (decision D-10).

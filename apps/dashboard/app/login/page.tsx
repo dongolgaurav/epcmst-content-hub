@@ -1,7 +1,9 @@
 "use client";
 
 // One page for both: sign in, or create an account.
-import { useActionState, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useActionState, useState } from "react";
 import brand from "@content-hub/design-tokens/brand.json";
 import { Panel } from "../../components/Panel";
 import { signIn, signUp, type AuthState } from "./actions";
@@ -10,7 +12,9 @@ const initial: AuthState = { error: null, notice: null };
 const fieldClass =
   "mt-1 w-full rounded-button border border-charcoal/15 bg-surface-white px-3 py-2.5 text-sm text-charcoal focus:border-primary focus:outline-none";
 
-export default function LoginPage() {
+function LoginForm() {
+  // Arrives here after choosing a new password: the temporary reset sign-in has ended.
+  const passwordUpdated = useSearchParams().get("reset") === "done";
   const [creating, setCreating] = useState(false);
   const [state, formAction, pending] = useActionState(creating ? signUp : signIn, initial);
 
@@ -22,6 +26,11 @@ export default function LoginPage() {
           <h1 className="text-2xl font-bold tracking-heading text-charcoal">
             {creating ? "Create an account" : "Sign in"}
           </h1>
+          {passwordUpdated && !creating && (
+            <p role="status" className="mt-4 rounded-button border border-primary p-3 text-sm text-charcoal">
+              Password updated. Sign in with your new password.
+            </p>
+          )}
           <form action={formAction} className="mt-6 space-y-4" key={creating ? "create" : "signin"}>
             <label className="block text-xs font-bold uppercase tracking-widest text-charcoal/70">
               Email
@@ -39,6 +48,11 @@ export default function LoginPage() {
               />
             </label>
             {creating && <p className="text-xs text-charcoal/60">At least 8 characters.</p>}
+            {!creating && (
+              <p className="text-right text-xs">
+                <Link href="/forgot-password" className="font-bold text-primary hover:underline">Forgot your password?</Link>
+              </p>
+            )}
 
             {state.error && (
               <p role="alert" className="rounded-button border border-tan-accent bg-surface-light p-3 text-sm text-charcoal">
@@ -69,5 +83,13 @@ export default function LoginPage() {
         </Panel>
       </div>
     </main>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginForm />
+    </Suspense>
   );
 }

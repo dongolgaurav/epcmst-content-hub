@@ -6,11 +6,10 @@
 import { redirect } from "next/navigation";
 import { ensureAppUser } from "@content-hub/core";
 import { getDb } from "../../lib/db";
+import { checkNewPassword } from "../../lib/password";
 import { createSupabaseServerClient } from "../../lib/supabase/server";
 
 export type AuthState = { error: string | null; notice: string | null };
-
-const MIN_PASSWORD_LENGTH = 8;
 
 function readCredentials(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
@@ -21,9 +20,7 @@ function readCredentials(formData: FormData) {
 function validate(email: string, password: string, creating: boolean): string | null {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return "Enter a valid email address.";
   if (!password) return "Enter your password.";
-  if (creating && password.length < MIN_PASSWORD_LENGTH) {
-    return `Choose a password with at least ${MIN_PASSWORD_LENGTH} characters.`;
-  }
+  if (creating) return checkNewPassword(password);
   return null;
 }
 
