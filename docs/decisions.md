@@ -59,3 +59,5 @@ Each decision has a date and a reason. Newest first within each group.
 - GitHub publishing (`packages/publisher/src/github.ts`).
 - Search Console integration for gap analysis.
 - Notifications, through the extension point in `packages/core/src/notifications.ts`.
+
+**D-14 A model drafts the perspective; a person edits and approves.** With `LLM_PROVIDER=openrouter`, each new draft from the news search gets a first "Our perspective" paragraph written by a model through OpenRouter (a free model is fine). The Review page tells the reviewer it was drafted by AI. The model only writes text: approving still needs a person, and the depth check stays plain code. If the key is missing, the service fails, or the workspace has `external_llm_approved: false`, the draft is saved with an empty perspective as before. The hosted dashboard falls back to the example workspace file, so it is allowed there; the real client file is never sent without sponsor approval (O-03).

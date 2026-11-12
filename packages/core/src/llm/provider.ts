@@ -10,7 +10,7 @@ export type GenerateJsonInput<T> = {
 };
 
 export interface LlmProvider {
-  readonly name: "gemini" | "synthetic";
+  readonly name: "gemini" | "openrouter" | "synthetic";
   generateJson<T>(input: GenerateJsonInput<T>): Promise<T>;
 }
 
@@ -27,7 +27,7 @@ export class DataPolicyError extends Error {
 export function selectLlmProvider(
   env: { LLM_PROVIDER?: string },
   workspace: Pick<WorkspaceConfig, "externalLlmApproved">,
-  factories: { gemini: () => LlmProvider; synthetic: () => LlmProvider },
+  factories: { gemini: () => LlmProvider; openrouter?: () => LlmProvider; synthetic: () => LlmProvider },
 ): LlmProvider {
   const name = env.LLM_PROVIDER ?? "synthetic";
   if (name === "synthetic") return factories.synthetic();
@@ -39,5 +39,14 @@ export function selectLlmProvider(
     }
     return factories.gemini();
   }
-  throw new Error(`Unknown LLM_PROVIDER "${name}". Use "gemini" or "synthetic".`);
+  if (name === "openrouter") {
+    if (!workspace.externalLlmApproved) {
+      throw new DataPolicyError(
+        "External LLM use is not approved for this workspace. Use LLM_PROVIDER=synthetic.",
+      );
+    }
+    if (!factories.openrouter) throw new Error("OpenRouter is not set up here.");
+    return factories.openrouter();
+  }
+  throw new Error(`Unknown LLM_PROVIDER "${name}". Use "openrouter", "gemini" or "synthetic".`);
 }

@@ -4,7 +4,8 @@
 // 3 clearly labelled SAMPLE drafts instead, which are never saved. Real drafts
 // are added to the Inbox as they are made. Nothing about the topic is logged.
 import { NextResponse } from "next/server";
-import { saveDraftsForReview } from "@content-hub/core";
+import { saveDraftsForReview, suggestPerspective } from "@content-hub/core";
+import { getPerspectiveProvider } from "@/lib/perspective-provider";
 import { draftFromSource } from "@/lib/news-agent/draft";
 import { getDb } from "@/lib/db";
 import { getNewsForTopic, type SearchOptions } from "@/lib/news-agent/search";
@@ -51,6 +52,25 @@ export async function POST(request: Request) {
 
   const drafts = result.researched.map((item, i) => draftFromSource(topic, item, i));
 
+  // A model writes a first perspective for the reviewer to edit, when one is
+  // switched on. Failures leave the perspective empty. The model never approves.
+  const loaded = loadWorkspaceForPicker();
+  const provider = loaded ? getPerspectiveProvider(loaded.config) : null;
+  const model = process.env.OPENROUTER_MODEL ?? "";
+  const perspectives = await Promise.all(
+    drafts.map((d) =>
+      provider && loaded && !d.sourceTextUnavailable
+        ? suggestPerspective(provider, {
+            headline: d.headline,
+            summary: d.summary,
+            paragraphs: d.paragraphs,
+            keyword: d.topic,
+            voice: loaded.config.voice,
+          })
+        : Promise.resolve(null),
+    ),
+  );
+
   // Put the drafts in the Inbox so they are not lost if the page is closed. A
   // failure here does not stop the search: the drafts still come back.
   let saveNote: string | undefined;
@@ -58,7 +78,14 @@ export async function POST(request: Request) {
   try {
     const out = await saveDraftsForReview(getDb(), {
       workspaceSlug: process.env.WORKSPACE_SLUG ?? "example",
-      drafts: drafts.map((d) => ({ topic: d.topic, headline: d.headline, summary: d.summary, paragraphs: d.paragraphs, source: d.source })),
+      drafts: drafts.map((d, i) => ({
+        topic: d.topic,
+        headline: d.headline,
+        summary: d.summary,
+        paragraphs: d.paragraphs,
+        source: d.source,
+        ...(perspectives[i] ? { perspective: { text: perspectives[i] as string, draftedBy: model } } : {}),
+      })),
     });
     if (out.ok) {
       saved = drafts.map((d) => {

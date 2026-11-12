@@ -15,6 +15,8 @@ export type DraftToSave = {
   summary: string;
   paragraphs: string[];
   source: { name: string; url: string; date: string };
+  // Optional first draft of the perspective, written by a model for the reviewer to edit.
+  perspective?: { text: string; draftedBy: string };
 };
 
 export type SavedDraft = { sourceUrl: string; contentItemId: string; status: ContentStatus; created: boolean };
@@ -45,7 +47,7 @@ export async function saveDraftsForReview(
         continue;
       }
 
-      const body = `${buildBody({ paragraphs: draft.paragraphs, perspective: "" })}\n\n## ${PERSPECTIVE_HEADING}\n\n`;
+      const body = `${buildBody({ paragraphs: draft.paragraphs, perspective: "" })}\n\n## ${PERSPECTIVE_HEADING}\n\n${draft.perspective?.text ?? ""}`;
       const [created] = await tx
         .insert(contentItem)
         .values({
@@ -57,7 +59,11 @@ export async function saveDraftsForReview(
           body,
           targetKeywords: [draft.topic.trim()].filter(Boolean),
           sourceUrl: draft.source.url,
-          frontmatter: { sourceName: draft.source.name, sourceDate: draft.source.date },
+          frontmatter: {
+            sourceName: draft.source.name,
+            sourceDate: draft.source.date,
+            ...(draft.perspective ? { perspectiveDraftedBy: draft.perspective.draftedBy } : {}),
+          },
           status: "in_review",
         })
         .returning({ id: contentItem.id });

@@ -21,6 +21,8 @@ export {
 } from "./llm/provider";
 export { createSyntheticProvider } from "./llm/synthetic";
 export { createGeminiProvider } from "./llm/gemini";
+export { createOpenRouterProvider, type OpenRouterConfig } from "./llm/openrouter";
+export { suggestPerspective, buildPerspectivePrompt, cleanPerspective, type PerspectiveInput } from "./content/suggest-perspective";
 export {
   recordReviewDecision,
   PERSPECTIVE_HEADING,

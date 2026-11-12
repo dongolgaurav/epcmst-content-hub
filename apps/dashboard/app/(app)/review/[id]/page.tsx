@@ -44,6 +44,7 @@ export default async function ReviewPage({ params }: PageProps<"/review/[id]">) 
     { targetKeywords: item.targetKeywords, body: item.body, sourceUrl: item.sourceUrl },
     PERSPECTIVE_HEADING,
   );
+  const aiDrafted = typeof item.frontmatter?.perspectiveDraftedBy === "string";
   const canDecide = item.status === "in_review" || item.status === "draft";
   // Where the article appears once published. Only shown if the public site's address is set.
   const hubUrl = (process.env.HUB_PUBLIC_URL ?? "").replace(/\/+$/, "");
@@ -62,6 +63,11 @@ export default async function ReviewPage({ params }: PageProps<"/review/[id]">) 
 
       <Panel>
         <h2 className="text-sm font-bold uppercase tracking-widest text-primary">Checks before approving</h2>
+        {aiDrafted && (
+          <p className="mt-3 text-sm text-charcoal">
+            The perspective was drafted by AI. Read it, correct anything wrong, and make it yours before you approve.
+          </p>
+        )}
         {depth.ok ? (
           <p className="mt-3 text-sm text-charcoal">All filled in.</p>
         ) : (
