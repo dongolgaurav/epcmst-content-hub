@@ -11,6 +11,7 @@ export {
   type SearchRegion,
 } from "./config/workspace";
 export { newsFrontmatterSchema, type NewsFrontmatter } from "./content-schema";
+export { splitPerspective, type SplitBody } from "./content/perspective";
 export { checkDraftDepth, type DraftForGuard, type GuardResult } from "./draft-guard";
 export {
   selectLlmProvider,
@@ -40,6 +41,7 @@ export { ensureAppUser } from "./auth/app-user";
 export {
   getWorkspaceBySlug,
   listDraftsForReview,
+  listApprovedForPublish,
   listLowerRankedIdeas,
   getDraftForReview,
   listCategoryCoverage,

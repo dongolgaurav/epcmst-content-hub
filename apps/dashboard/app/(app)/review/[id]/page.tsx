@@ -2,6 +2,7 @@ import { checkDraftDepth, getDraftForReview } from "@content-hub/core";
 import { getDb } from "../../../../lib/db";
 import { TitleBand } from "../../../../components/TitleBand";
 import { Panel } from "../../../../components/Panel";
+import { PublishButton } from "../../../../components/PublishButton";
 import { ReviewEditor } from "../../../../components/ReviewEditor";
 
 // Default perspective heading. The workspace setting replaces this in the vertical slice step.
@@ -44,6 +45,9 @@ export default async function ReviewPage({ params }: PageProps<"/review/[id]">) 
     PERSPECTIVE_HEADING,
   );
   const canDecide = item.status === "in_review" || item.status === "draft";
+  // Where the article appears once published. Only shown if the public site's address is set.
+  const hubUrl = (process.env.HUB_PUBLIC_URL ?? "").replace(/\/+$/, "");
+  const publicAddress = hubUrl ? `${hubUrl}/resources/${item.stream}/${item.slug}` : null;
 
   const aside = (
     <>
@@ -90,10 +94,18 @@ export default async function ReviewPage({ params }: PageProps<"/review/[id]">) 
       <TitleBand eyebrow="Review" title={item.title} />
       <main className="mx-auto max-w-6xl px-6 py-10">
         {item.status === "approved" && (
-          <Panel className="mb-8"><p className="font-bold text-charcoal">Approved. Your page is ready to publish.</p></Panel>
+          <Panel className="mb-8">
+            <p className="font-bold text-charcoal">Approved. Your page is ready to publish.</p>
+            <PublishButton id={item.id} />
+          </Panel>
         )}
         {item.status === "published" && (
-          <Panel className="mb-8"><p className="font-bold text-charcoal">Published.</p></Panel>
+          <Panel className="mb-8">
+            <p className="font-bold text-charcoal">Published.</p>
+            {publicAddress && (
+              <a href={publicAddress} className="mt-2 inline-block text-sm font-bold text-primary hover:underline">View it on the public site</a>
+            )}
+          </Panel>
         )}
         {item.status === "rejected" && (
           <Panel className="mb-8"><p className="font-bold text-charcoal">Rejected. This draft will not be published.</p></Panel>

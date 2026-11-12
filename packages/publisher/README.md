@@ -8,13 +8,14 @@ The system, after Max approves a draft. Max does not run this directly.
 
 ## Inputs
 - An approved content item. Only approved items reach this code.
-- PUBLISH_ADAPTER: "export" (default) or "github".
+- PUBLISH_ADAPTER: "export" (default), "github", or "hub" (publish to the public news site, which reads published articles from the database; needs no files and works on Vercel).
 - EXPORT_DIR: the folder that export files are written to.
 - FEATURE_GITHUB_PUBLISH: must be "true" before the GitHub adapter does anything.
 
 ## Outputs
 - Export adapter: a markdown file with the article's frontmatter, plus social copy, in the export folder.
 - GitHub adapter (phase 2): a pull request on the client's repository.
+- Hub adapter: the article's public address on the hub, for example `/resources/news/<slug>`.
 - A publish record linking the item, the approval and the output.
 
 ## How it works

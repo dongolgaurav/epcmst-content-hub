@@ -4,7 +4,8 @@
 // approving runs in decideOnItem on the server, so the screen cannot skip it.
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { decideOnItem } from "@content-hub/core";
+import { decideOnItem, publishApprovedItem, PublishBlockedError } from "@content-hub/core";
+import { selectPublishAdapter } from "@content-hub/publisher";
 import { getDb } from "../../../../lib/db";
 import { getCurrentUser } from "../../../../lib/session";
 
@@ -43,4 +44,30 @@ export async function submitDecision(_prev: ReviewState, formData: FormData): Pr
   revalidatePath(`/review/${id}`);
   if (intent === "save") return { error: null, notice: "Changes saved." };
   redirect("/inbox");
+}
+
+export type PublishState = { error: string | null };
+
+// Publishes an approved article to the public site. The approval check is in
+// publishApprovedItem, the only code that can mark an article published.
+export async function publishItem(_prev: PublishState, formData: FormData): Promise<PublishState> {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+
+  const id = String(formData.get("id") ?? "");
+  if (!UUID.test(id)) return { error: "That request could not be read." };
+
+  try {
+    // The hosted dashboard publishes to the public site unless told otherwise.
+    const env = { ...process.env, PUBLISH_ADAPTER: process.env.PUBLISH_ADAPTER ?? "hub" };
+    const adapter = selectPublishAdapter(env, { exportDir: process.env.EXPORT_DIR ?? "exports" });
+    await publishApprovedItem(getDb(), { contentItemId: id, adapter });
+  } catch (error) {
+    if (error instanceof PublishBlockedError) return { error: error.message };
+    return { error: "Could not publish. Nothing was changed. Try again." };
+  }
+
+  revalidatePath("/inbox");
+  revalidatePath(`/review/${id}`);
+  return { error: null };
 }

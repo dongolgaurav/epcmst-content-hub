@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@content-hub/core": "workspace:*",
+    "@content-hub/publisher": "workspace:*",
     "@content-hub/design-tokens": "workspace:*",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.118.0",

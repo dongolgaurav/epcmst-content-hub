@@ -18,7 +18,7 @@ export type OpportunityStatus = "new" | "drafting" | "drafted" | "dismissed" | "
 export type ContentStatus = "draft" | "in_review" | "approved" | "rejected" | "published";
 export type ReviewDecision = "approved" | "changes_requested" | "rejected";
 export type SocialChannel = "linkedin" | "x";
-export type PublishAdapterName = "export" | "github";
+export type PublishAdapterName = "export" | "github" | "hub";
 
 const createdAt = timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 const updatedAt = timestamp("updated_at", { withTimezone: true }).notNull().defaultNow();

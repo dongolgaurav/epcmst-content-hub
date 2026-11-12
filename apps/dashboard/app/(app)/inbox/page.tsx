@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getWorkspaceBySlug, listDraftsForReview, listLowerRankedIdeas } from "@content-hub/core";
+import { getWorkspaceBySlug, listApprovedForPublish, listDraftsForReview, listLowerRankedIdeas } from "@content-hub/core";
 import { getDb } from "../../../lib/db";
 import { TitleBand } from "../../../components/TitleBand";
 import { Panel } from "../../../components/Panel";
@@ -8,15 +8,24 @@ import { Button } from "../../../components/Button";
 type Load =
   | { state: "no-workspace" }
   | { state: "failed" }
-  | { state: "ok"; drafts: Awaited<ReturnType<typeof listDraftsForReview>>; ideas: Awaited<ReturnType<typeof listLowerRankedIdeas>> };
+  | {
+      state: "ok";
+      drafts: Awaited<ReturnType<typeof listDraftsForReview>>;
+      approved: Awaited<ReturnType<typeof listApprovedForPublish>>;
+      ideas: Awaited<ReturnType<typeof listLowerRankedIdeas>>;
+    };
 
 async function load(): Promise<Load> {
   try {
     const db = getDb();
     const ws = await getWorkspaceBySlug(db, process.env.WORKSPACE_SLUG ?? "example");
     if (!ws) return { state: "no-workspace" };
-    const [drafts, ideas] = await Promise.all([listDraftsForReview(db, ws.id), listLowerRankedIdeas(db, ws.id)]);
-    return { state: "ok", drafts, ideas };
+    const [drafts, approved, ideas] = await Promise.all([
+      listDraftsForReview(db, ws.id),
+      listApprovedForPublish(db, ws.id),
+      listLowerRankedIdeas(db, ws.id),
+    ]);
+    return { state: "ok", drafts, approved, ideas };
   } catch {
     return { state: "failed" };
   }
@@ -65,6 +74,32 @@ export default async function InboxPage() {
                     className="shrink-0 rounded-button bg-primary px-5 py-2.5 text-center text-sm font-bold uppercase tracking-wide text-surface-white hover:opacity-90"
                   >
                     Review
+                  </Link>
+                </div>
+              </Panel>
+            ))}
+          </section>
+        )}
+
+        {data.state === "ok" && data.approved.length > 0 && (
+          <section aria-labelledby="approved-heading" className="space-y-6">
+            <h2 id="approved-heading" className="text-xl font-bold tracking-heading">Approved, ready to publish</h2>
+            {data.approved.map((item) => (
+              <Panel key={item.id}>
+                <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-lg font-bold text-charcoal">{item.title}</h3>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {item.targetKeywords.map((k) => (
+                        <span key={k} className="rounded-button border border-charcoal/15 px-2 py-0.5 text-xs text-charcoal/80">{k}</span>
+                      ))}
+                    </div>
+                  </div>
+                  <Link
+                    href={`/review/${item.id}`}
+                    className="shrink-0 rounded-button border-2 border-primary px-5 py-2.5 text-center text-sm font-bold uppercase tracking-wide text-primary hover:bg-primary hover:text-surface-white"
+                  >
+                    Open to publish
                   </Link>
                 </div>
               </Panel>

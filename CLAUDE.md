@@ -13,7 +13,7 @@ A private content hub for a small expert organisation. It finds industry news th
 Service updates and FAQ are later phases. Their folders exist with README files only, marked "not started - later phase". Do not build them. `stream` stays a field in the data model. Only `news` is enabled, through settings.
 
 ## The publish invariant
-A content item may become `published` only if it has a recorded review with `decision = approved`. This is enforced in one function: `publishApprovedItem` in `packages/core/src/publish/invariant.ts`. It is the only code that writes `status = 'published'`. Do not add another write path.
+A content item may become `published` only if it is currently `approved` and has a recorded review with `decision = approved`. This is enforced in one function: `publishApprovedItem` in `packages/core/src/publish/invariant.ts`. It is the only code that writes `status = 'published'`. Do not add another write path.
 
 ## The public read boundary
 The hub reads content only through `getPublishedArticles` and `getPublishedArticle` in `packages/core/src/read/public.ts`. Both filter `status = 'published'`. Drafts, rejected items, signals, opportunities and reviews must never be reachable from the hub. The hub uses a read-only database role and connects from server code only.
@@ -37,7 +37,7 @@ Nothing Max or a reader sees may say "commit", "branch", "PR", "schema" or "vali
 - Search Console integration (possible later phase; see docs/decisions.md)
 
 ## Publishing is phased
-`export` is the default. It writes an Astro markdown file plus social copy. `github` is phase 2, behind `FEATURE_GITHUB_PUBLISH=true`, off by default. Social posting is copy-out only in v1.
+`export` is the default in the code. It writes an Astro markdown file plus social copy. `hub` publishes to the public news site, which reads published articles from the database; the hosted dashboard uses it (`PUBLISH_ADAPTER=hub`) because files do not persist on Vercel. `github` is phase 2, behind `FEATURE_GITHUB_PUBLISH=true`, off by default. Social posting is copy-out only in v1.
 
 ## Confidentiality
 - The repository is private. Do not add a workflow that publishes it.

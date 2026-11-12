@@ -26,6 +26,22 @@ export async function listDraftsForReview(db: Db, workspaceId: string) {
     .orderBy(desc(contentItem.createdAt));
 }
 
+// Approved articles that have not been published yet, most recently approved first.
+export async function listApprovedForPublish(db: Db, workspaceId: string) {
+  return db
+    .select({
+      id: contentItem.id,
+      title: contentItem.title,
+      description: contentItem.description,
+      targetKeywords: contentItem.targetKeywords,
+      sourceUrl: contentItem.sourceUrl,
+      updatedAt: contentItem.updatedAt,
+    })
+    .from(contentItem)
+    .where(and(eq(contentItem.workspaceId, workspaceId), eq(contentItem.status, "approved")))
+    .orderBy(desc(contentItem.updatedAt));
+}
+
 // Ideas that scored below the threshold. Kept visible, never deleted.
 export async function listLowerRankedIdeas(db: Db, workspaceId: string) {
   return db

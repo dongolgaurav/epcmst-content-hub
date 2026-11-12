@@ -2,6 +2,10 @@
 
 Each decision has a date and a reason. Newest first within each group.
 
+## Decided (2026-11-13)
+
+**D-13 Publishing to the public news site.** Approved articles are published to the hub, which reads published articles straight from the database. A new `hub` publish method records the article's public address and writes no file, so it works on Vercel (the `export` method's files do not persist there). The hosted dashboard uses it (`PUBLISH_ADAPTER=hub`). The hub connects as a new read-only login, `hub_reader` (migration 0002), which a database rule limits to published rows and a few columns. The one publish function now also requires the article to be currently approved, so an article approved and then rejected cannot be published. Reason: nothing outside the database is needed, and the public read boundary is enforced in the database as well as in code. Not built: unpublishing.
+
 ## Decided (2026-11-10)
 
 **D-12 Mobile: Capacitor shell around the live site.** `apps/mobile` wraps the dashboard's live website in native Android and iOS projects, loading it through `server.url` and showing an offline page if it cannot load. The app id, site address and wording are in `config/workspaces/<slug>.mobile.yaml`, so the code stays client-neutral. Reason: no second codebase, and every change to the site reaches the app at once. Open: the app id `ca.mru.industrycom` is a placeholder and is permanent once an app is in a store.

@@ -1,6 +1,6 @@
 // THE PUBLISH INVARIANT.
-// A content item may become "published" only if it has a recorded review with
-// decision = "approved". This is the only file in the repo that writes
+// A content item may become "published" only if it is approved and has a recorded
+// review with decision = "approved". This is the only file in the repo that writes
 // status = "published". Do not add another write path.
 import { and, desc, eq } from "drizzle-orm";
 import type { Db } from "../db/client";
@@ -22,6 +22,13 @@ export async function publishApprovedItem(
 
   const [item] = await db.select().from(contentItem).where(eq(contentItem.id, contentItemId)).limit(1);
   if (!item) throw new PublishBlockedError("Content item not found.");
+  // An earlier approval is not enough: the item must still be approved now. A
+  // draft approved and then rejected, or already published, is refused.
+  if (item.status !== "approved") {
+    throw new PublishBlockedError(
+      item.status === "published" ? "This article is already published." : "Only an approved article can be published.",
+    );
+  }
 
   const [approval] = await db
     .select()

@@ -1,5 +1,5 @@
 ---
-import { getPublishedArticle, getPublishedArticles } from "@content-hub/core";
+import { PERSPECTIVE_HEADING, getPublishedArticle, getPublishedArticles, splitPerspective } from "@content-hub/core";
 import Layout from "@content-hub/hub-kit/components/Layout.astro";
 import Hero from "@content-hub/hub-kit/components/Hero.astro";
 import Badge from "@content-hub/hub-kit/components/Badge.astro";
@@ -26,8 +26,12 @@ const related =
         r.state === "ok" ? r.value.filter((a) => a.slug !== article.slug).slice(0, 3) : [],
       );
 
-const paragraphs = article ? article.body.split(/\n\s*\n/).filter((p) => p.trim().length > 0) : [];
-const perspective = article && typeof article.frontmatter.perspective === "string" ? article.frontmatter.perspective : null;
+// The reviewer writes the perspective under its own heading inside the body. Show it
+// as its own block, not as a stray heading line in the main text.
+const split = article ? splitPerspective(article.body, PERSPECTIVE_HEADING) : null;
+const paragraphs = split ? split.main.split(/\n\s*\n/).filter((p) => p.trim().length > 0) : [];
+const perspective =
+  article && typeof article.frontmatter.perspective === "string" ? article.frontmatter.perspective : (split?.perspective ?? null);
 const serviceUrl = article && typeof article.frontmatter.relatedServiceUrl === "string" ? article.frontmatter.relatedServiceUrl : null;
 const topic = article && typeof article.frontmatter.topic === "string" ? article.frontmatter.topic : null;
 const dateLabel = article?.publishedAt
