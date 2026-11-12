@@ -111,13 +111,13 @@ export function ResearchForm() {
           </div>
 
           <Button type="submit" disabled={status === "running"}>
-            {status === "running" ? "Researching…" : "Research"}
+            {status === "running" ? "Researchingâ€¦" : "Research"}
           </Button>
         </form>
 
         {status === "running" && (
           <p className="mt-4 text-sm text-charcoal/70" role="status">
-            Searching, reading and drafting…
+            Searching, reading and draftingâ€¦
           </p>
         )}
         {status === "error" && error && (
