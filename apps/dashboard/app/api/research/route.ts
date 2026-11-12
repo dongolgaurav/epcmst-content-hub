@@ -13,6 +13,9 @@ import { buildSearchQuery } from "@/lib/news-agent/query";
 import { loadWorkspaceForPicker } from "@/lib/picker-options";
 import { getCurrentUser } from "@/lib/session";
 
+// Searching, reading articles and asking the model can take a while.
+export const maxDuration = 60;
+
 const MAX_TOPIC_LENGTH = 80;
 const MAX_ANGLE_LENGTH = 120;
 

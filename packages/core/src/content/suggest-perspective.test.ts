@@ -39,3 +39,16 @@ test("openrouter is refused unless the workspace allows outside models", () => {
   assert.throws(() => selectLlmProvider({ LLM_PROVIDER: "openrouter" }, { externalLlmApproved: false }, f), DataPolicyError);
   assert.doesNotThrow(() => selectLlmProvider({ LLM_PROVIDER: "openrouter" }, { externalLlmApproved: true }, f));
 });
+
+test("a busy first model falls back to the next one", async () => {
+  let calls = 0;
+  const f = (async () => {
+    calls += 1;
+    return calls === 1
+      ? { ok: false, status: 429, text: async () => "busy", json: async () => ({}) }
+      : { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: JSON.stringify({ perspective: good }) } }] }) };
+  }) as unknown as typeof fetch;
+  const provider = createOpenRouterProvider({ apiKey: "k", model: "a", fallbackModels: ["b"], retryDelayMs: 1, fetchImpl: f });
+  assert.equal(await suggestPerspective(provider, input), good);
+  assert.equal(calls, 2);
+});
