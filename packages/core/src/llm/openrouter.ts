@@ -31,7 +31,10 @@ export function createOpenRouterProvider(config: OpenRouterConfig): LlmProvider 
         }),
         signal: AbortSignal.timeout(config.timeoutMs ?? 25_000),
       });
-      if (!res.ok) throw new Error(`The language model service answered ${res.status}.`);
+      if (!res.ok) {
+        const detail = await res.text().catch(() => "");
+        throw new Error(`The language model service answered ${res.status}. ${detail.slice(0, 200)}`.trim());
+      }
       const data = (await res.json()) as { choices?: { message?: { content?: unknown } }[] };
       const text = data.choices?.[0]?.message?.content;
       if (typeof text !== "string") throw new Error("The language model returned no text.");

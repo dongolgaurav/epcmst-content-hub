@@ -52,8 +52,12 @@ export async function suggestPerspective(provider: LlmProvider, input: Perspecti
       prompt: buildPerspectivePrompt(input),
       schema: outputSchema,
     });
-    return cleanPerspective(out.perspective);
-  } catch {
+    const cleaned = cleanPerspective(out.perspective);
+    if (!cleaned) console.warn(`Perspective suggestion rejected: length ${out.perspective.length} is outside the allowed range.`);
+    return cleaned;
+  } catch (error) {
+    // Only the reason is logged: no article text, keyword or key.
+    console.warn("Perspective suggestion failed:", error instanceof Error ? error.message : "unknown error");
     return null;
   }
 }
