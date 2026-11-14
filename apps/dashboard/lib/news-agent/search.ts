@@ -88,13 +88,17 @@ export async function getNewsForTopic(topic: string, options: SearchOptions = {}
       const filtered = filterByRegion(found, terms, mode);
       const items = filtered.items.slice(0, RESULT_LIMIT);
       if (items.length === 0) {
+        console.warn(`News search via ${provider} found nothing usable.`);
         empty ??= { provider, dropped: filtered.dropped };
         continue;
       }
       const researched = await Promise.all(items.slice(0, READ_TOP_N).map(readArticle));
+      console.info(`News search used ${provider}: ${items.length} results.`);
       return { usedLiveSearch: true, provider, items, researched, regionDropped: filtered.dropped };
     } catch (error) {
       lastError = error;
+      // Only the source and the reason are logged: no search words, no key.
+      console.warn(`News search via ${provider} failed:`, error instanceof Error ? error.message : "unknown error");
     }
   }
   if (empty) {
