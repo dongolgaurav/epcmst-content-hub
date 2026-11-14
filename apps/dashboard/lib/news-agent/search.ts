@@ -11,6 +11,7 @@
 import { buildSearchQuery, filterByRegion, type RegionMode } from "./query";
 
 const USER_AGENT = "Mozilla/5.0 (compatible; ContentHubNewsAgent/1.0)";
+const BRAVE_NEWS_URL = "https://api.search.brave.com/res/v1/news/search";
 const BING_FEED_BASE = "https://www.bing.com/news/search";
 const GOOGLE_FEED_BASE = "https://news.google.com/rss/search";
 const DEFAULT_MARKET = "en-CA";
@@ -35,7 +36,7 @@ export type ResearchedItem = NewsItem & {
 
 export type NewsSearchResult = {
   usedLiveSearch: boolean;
-  provider: "bing" | "google" | "sample";
+  provider: "brave" | "bing" | "google" | "sample";
   items: NewsItem[]; // up to 5, newest first
   researched: ResearchedItem[]; // the top 3 of those, with article text read in
   regionDropped: number; // results left out for not mentioning the region
@@ -68,12 +69,19 @@ export async function getNewsForTopic(topic: string, options: SearchOptions = {}
 
   // Try Bing, then Google. A source that fails, or has nothing left after the
   // region rule, hands over to the next one.
-  const attempts: { provider: "bing" | "google"; search: () => Promise<NewsItem[]> }[] = [
+  const attempts: { provider: "brave" | "bing" | "google"; search: () => Promise<NewsItem[]> }[] = [];
+  // Brave comes first when its key is set. It is a proper search service, so it
+  // is steadier than the public feeds below, which stay as the fallback.
+  const braveKey = process.env.BRAVE_SEARCH_API_KEY;
+  if (braveKey) {
+    attempts.push({ provider: "brave", search: () => searchBraveNews(topic, fetchLimit, market, braveKey) });
+  }
+  attempts.push(
     { provider: "bing", search: () => searchBingNews(buildSearchQuery(topic, { terms }, "first"), fetchLimit, market) },
     { provider: "google", search: () => searchGoogleNews(buildSearchQuery(topic, { terms }, "any"), fetchLimit, market) },
-  ];
+  );
   let lastError: unknown;
-  let empty: { provider: "bing" | "google"; dropped: number } | null = null;
+  let empty: { provider: "brave" | "bing" | "google"; dropped: number } | null = null;
   for (const { provider, search } of attempts) {
     try {
       const found = await search();
@@ -93,6 +101,45 @@ export async function getNewsForTopic(topic: string, options: SearchOptions = {}
     return { usedLiveSearch: true, provider: empty.provider, items: [], researched: [], regionDropped: empty.dropped };
   }
   throw lastError ?? new Error("News search failed");
+}
+
+// --- Brave News Search API --------------------------------------------------
+// Needs BRAVE_SEARCH_API_KEY (a secret, set in Vercel or .env.local). The
+// country comes from the news edition ("en-CA" gives "CA").
+
+export async function searchBraveNews(
+  topic: string,
+  limit: number,
+  market: string,
+  apiKey: string,
+): Promise<NewsItem[]> {
+  const country = (market.split("-")[1] ?? "").toUpperCase();
+  const params = new URLSearchParams({ q: topic, count: String(Math.min(limit, 50)), spellcheck: "0" });
+  if (country) params.set("country", country);
+  const res = await fetch(`${BRAVE_NEWS_URL}?${params}`, {
+    headers: { Accept: "application/json", "X-Subscription-Token": apiKey },
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!res.ok) throw new Error(`Brave News returned ${res.status}`);
+  return sortNewestFirst(parseBraveNews(await res.json())).slice(0, limit);
+}
+
+export function parseBraveNews(json: unknown): NewsItem[] {
+  const results = (json as { results?: unknown })?.results;
+  if (!Array.isArray(results)) return [];
+  const out: NewsItem[] = [];
+  for (const r of results as Record<string, unknown>[]) {
+    const title = typeof r.title === "string" ? stripHtml(decodeXmlEntities(r.title)) : "";
+    const link = typeof r.url === "string" ? r.url : "";
+    if (!title || !/^https?:\/\//.test(link)) continue;
+    const snippet = typeof r.description === "string" ? stripHtml(decodeXmlEntities(r.description)) : "";
+    const meta = r.meta_url as { hostname?: unknown } | undefined;
+    const source =
+      (typeof meta?.hostname === "string" && meta.hostname.replace(/^www\./, "")) || "Unknown source";
+    const when = typeof r.page_age === "string" ? new Date(r.page_age) : null;
+    out.push({ title, link, source, publishedAt: when && !Number.isNaN(when.getTime()) ? when : null, snippet });
+  }
+  return out;
 }
 
 // --- Bing News RSS ----------------------------------------------------------
