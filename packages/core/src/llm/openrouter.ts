@@ -11,6 +11,7 @@ export type OpenRouterConfig = {
   model: string; // the first choice
   fallbackModels?: string[]; // tried in order when the first is busy or unavailable
   retryDelayMs?: number;
+  totalBudgetMs?: number; // the most time one request may take across all models and retries
   timeoutMs?: number;
   fetchImpl?: typeof fetch;
 };
@@ -22,12 +23,21 @@ export function createOpenRouterProvider(config: OpenRouterConfig): LlmProvider 
     async generateJson<T>({ prompt, schema }: GenerateJsonInput<T>): Promise<T> {
       const models = [config.model, ...(config.fallbackModels ?? [])];
       let lastError = new Error("No language model is set up.");
+      // One overall time limit, so a slow model cannot stall the page that is waiting.
+      const deadline = Date.now() + (config.totalBudgetMs ?? 20_000);
+      const perCall = config.timeoutMs ?? 12_000;
+      const retryDelay = config.retryDelayMs ?? 2000;
       // Free models are often busy (429). Try each model, then wait and go round once more.
-      for (let round = 0; round < 2; round++) {
-        if (round > 0) await new Promise((r) => setTimeout(r, config.retryDelayMs ?? 2500));
+      rounds: for (let round = 0; round < 2; round++) {
+        if (round > 0) {
+          if (deadline - Date.now() < retryDelay + 3000) break;
+          await new Promise((r) => setTimeout(r, retryDelay));
+        }
         for (const model of models) {
+          const left = deadline - Date.now();
+          if (left < 3000) break rounds;
           try {
-            return await callModel(model, prompt, schema);
+            return await callModel(model, prompt, schema, Math.min(perCall, left));
           } catch (error) {
             lastError = error instanceof Error ? error : lastError;
           }
@@ -37,7 +47,12 @@ export function createOpenRouterProvider(config: OpenRouterConfig): LlmProvider 
     },
   };
 
-  async function callModel<T>(model: string, prompt: string, schema: GenerateJsonInput<T>["schema"]): Promise<T> {
+  async function callModel<T>(
+    model: string,
+    prompt: string,
+    schema: GenerateJsonInput<T>["schema"],
+    timeoutMs: number,
+  ): Promise<T> {
     const res = await doFetch(ENDPOINT, {
       method: "POST",
       headers: { Authorization: `Bearer ${config.apiKey}`, "Content-Type": "application/json" },
@@ -49,7 +64,7 @@ export function createOpenRouterProvider(config: OpenRouterConfig): LlmProvider 
           { role: "user", content: prompt },
         ],
       }),
-      signal: AbortSignal.timeout(config.timeoutMs ?? 25_000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     if (!res.ok) {
       const detail = await res.text().catch(() => "");
