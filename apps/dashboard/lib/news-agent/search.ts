@@ -40,6 +40,7 @@ export type NewsSearchResult = {
   items: NewsItem[]; // up to 5, newest first
   researched: ResearchedItem[]; // the top 3 of those, with article text read in
   regionDropped: number; // results left out for not mentioning the region
+  backupUsed?: boolean; // true when the main source (Brave) was set up but another source answered
 };
 
 export type SearchOptions = {
@@ -94,7 +95,8 @@ export async function getNewsForTopic(topic: string, options: SearchOptions = {}
       }
       const researched = await Promise.all(items.slice(0, READ_TOP_N).map(readArticle));
       console.info(`News search used ${provider}: ${items.length} results.`);
-      return { usedLiveSearch: true, provider, items, researched, regionDropped: filtered.dropped };
+      const backupUsed = Boolean(braveKey) && provider !== "brave";
+      return { usedLiveSearch: true, provider, items, researched, regionDropped: filtered.dropped, backupUsed };
     } catch (error) {
       lastError = error;
       // Only the source and the reason are logged: no search words, no key.

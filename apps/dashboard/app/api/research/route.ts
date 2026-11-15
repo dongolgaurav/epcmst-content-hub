@@ -73,10 +73,25 @@ export async function POST(request: Request) {
     ),
   );
 
+  // Tell the reviewer, in plain words, when a helper did not work. The page
+  // carries on without it: the reasons are in the server log.
+  const missed = provider ? perspectives.filter((p) => !p).length : 0;
+  const notices: string[] = [];
+  if (result.backupUsed) {
+    notices.push("Our main news source was not available, so these stories came from a backup source.");
+  }
+  if (missed > 0) {
+    notices.push(
+      missed === drafts.length
+        ? "The AI could not write a perspective this time. Please write your own before approving."
+        : `The AI could not write a perspective for ${missed} of these drafts. Please write your own for those before approving.`,
+    );
+  }
+
   // Put the drafts in the Inbox so they are not lost if the page is closed. A
   // failure here does not stop the search: the drafts still come back.
   let saveNote: string | undefined;
-  let saved = drafts.map((d) => ({ ...d, contentItemId: undefined as string | undefined, savedStatus: undefined as string | undefined }));
+  let saved = drafts.map((d, i) => ({ ...d, perspective: perspectives[i] ?? undefined, contentItemId: undefined as string | undefined, savedStatus: undefined as string | undefined }));
   try {
     const out = await saveDraftsForReview(getDb(), {
       workspaceSlug: process.env.WORKSPACE_SLUG ?? "example",
@@ -101,7 +116,7 @@ export async function POST(request: Request) {
     saveNote = "These drafts could not be added to your Inbox.";
   }
 
-  return NextResponse.json({ topic, query, regionDropped: result.regionDropped, saveNote, drafts: saved });
+  return NextResponse.json({ topic, query, regionDropped: result.regionDropped, saveNote, notices, drafts: saved });
 }
 
 // search = what to look for; query = the full text shown to the user

@@ -39,6 +39,7 @@ export function ResearchForm() {
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [note, setNote] = useState<string | null>(null);
   const [saveNote, setSaveNote] = useState<string | null>(null);
+  const [notices, setNotices] = useState<string[]>([]);
 
   function fail(message: string) {
     setStatus("error");
@@ -55,6 +56,7 @@ export function ResearchForm() {
     setError(null);
     setNote(null);
     setSaveNote(null);
+    setNotices([]);
     setDrafts([]);
 
     try {
@@ -67,6 +69,7 @@ export function ResearchForm() {
       if (!res.ok) return fail(typeof data.error === "string" ? data.error : "Something went wrong.");
       setDrafts(data.drafts);
       setSaveNote(typeof data.saveNote === "string" ? data.saveNote : null);
+      setNotices(Array.isArray(data.notices) ? data.notices.filter((n: unknown): n is string => typeof n === "string") : []);
       const label = LOCATIONS.find((l) => l.id === location)?.label ?? "the country";
       setNote(`Stories that mention ${label} are listed first.`);
       setStatus("done");
@@ -135,6 +138,12 @@ export function ResearchForm() {
             {note && <span className="block font-normal text-charcoal/70">{note}</span>}
           </p>
         )}
+        {status === "done" &&
+          notices.map((n) => (
+            <p key={n} role="status" className="mt-3 rounded-button border border-tan-accent bg-surface-light p-3 text-sm text-charcoal">
+              {n}
+            </p>
+          ))}
       </Panel>
 
       {drafts.map((draft) => (
