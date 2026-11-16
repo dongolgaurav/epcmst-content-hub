@@ -29,4 +29,4 @@ None. The app only loads the website, which does its own sign-in and data access
 - Site unreachable: the offline page, with a Try again button.
 
 ## Status
-set up and synced. Not yet built or run on a device: this computer has no Android SDK, and iOS needs a Mac. The app id is `ca.mru.industrycom` for now. It is permanent once an app is in a store.
+set up, synced and built for Android. The Android test app is built on GitHub: open the Actions tab, choose "Android app (test build)", press Run workflow, then download `android-app` from the finished run. It was run on a Pixel 7 in Appetize on 2026-11-16 and showed the sign-in page. Not built for iOS (needs a Mac). The app id is `ca.mru.industrycom` for now. It is permanent once an app is in a store.
