@@ -1,0 +1,45 @@
+# Builds the Android app (the Capacitor shell around the live site) as a test
+# build. It runs only when started by hand from the Actions tab. The app file
+# is kept as a private download on the run. Nothing here publishes the
+# repository or the app, and no keys are used.
+name: Android app (test build)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install the mobile shell's packages
+        run: pnpm install --frozen-lockfile --filter @content-hub/mobile...
+      - name: Copy the latest settings into the Android project
+        working-directory: apps/mobile
+        run: |
+          node scripts/build-www.mjs
+          pnpm exec cap sync android
+      - name: Build the test app
+        working-directory: apps/mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-app
+          path: apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
