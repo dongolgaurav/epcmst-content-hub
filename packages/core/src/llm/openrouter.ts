@@ -9,10 +9,8 @@ const ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
 export type OpenRouterConfig = {
   apiKey: string;
   model: string; // the first choice
-  fallbackModels?: string[]; // tried in order when the first is busy or unavailable
-  retryDelayMs?: number;
-  totalBudgetMs?: number; // the most time one request may take across all models and retries
-  timeoutMs?: number;
+  fallbackModels?: string[]; // asked at the same time as the first choice
+  totalBudgetMs?: number; // the most time one request may take
   fetchImpl?: typeof fetch;
 };
 
@@ -21,29 +19,20 @@ export function createOpenRouterProvider(config: OpenRouterConfig): LlmProvider 
   return {
     name: "openrouter",
     async generateJson<T>({ prompt, schema }: GenerateJsonInput<T>): Promise<T> {
-      const models = [config.model, ...(config.fallbackModels ?? [])];
-      let lastError = new Error("No language model is set up.");
-      // One overall time limit, so a slow model cannot stall the page that is waiting.
-      const deadline = Date.now() + (config.totalBudgetMs ?? 20_000);
-      const perCall = config.timeoutMs ?? 12_000;
-      const retryDelay = config.retryDelayMs ?? 2000;
-      // Free models are often busy (429). Try each model, then wait and go round once more.
-      rounds: for (let round = 0; round < 2; round++) {
-        if (round > 0) {
-          if (deadline - Date.now() < retryDelay + 3000) break;
-          await new Promise((r) => setTimeout(r, retryDelay));
-        }
-        for (const model of models) {
-          const left = deadline - Date.now();
-          if (left < 3000) break rounds;
-          try {
-            return await callModel(model, prompt, schema, Math.min(perCall, left));
-          } catch (error) {
-            lastError = error instanceof Error ? error : lastError;
-          }
-        }
+      const models = [...new Set([config.model, ...(config.fallbackModels ?? [])])];
+      // Every model is asked at once and the first usable answer wins, so one
+      // slow model cannot use up the time of the others. One time limit covers
+      // them all, so the page that is waiting is never stalled.
+      const stop = new AbortController();
+      const signal = AbortSignal.any([stop.signal, AbortSignal.timeout(config.totalBudgetMs ?? 30_000)]);
+      try {
+        return await Promise.any(models.map((model) => callModel(model, prompt, schema, signal)));
+      } catch (error) {
+        const reasons = error instanceof AggregateError ? error.errors : [error];
+        throw new Error(reasons.map((r) => (r instanceof Error ? r.message : String(r))).join(" | "));
+      } finally {
+        stop.abort(); // stop the slower calls once one has answered
       }
-      throw lastError;
     },
   };
 
@@ -51,7 +40,7 @@ export function createOpenRouterProvider(config: OpenRouterConfig): LlmProvider 
     model: string,
     prompt: string,
     schema: GenerateJsonInput<T>["schema"],
-    timeoutMs: number,
+    signal: AbortSignal,
   ): Promise<T> {
     const res = await doFetch(ENDPOINT, {
       method: "POST",
@@ -64,7 +53,7 @@ export function createOpenRouterProvider(config: OpenRouterConfig): LlmProvider 
           { role: "user", content: prompt },
         ],
       }),
-      signal: AbortSignal.timeout(timeoutMs),
+      signal,
     });
     if (!res.ok) {
       const detail = await res.text().catch(() => "");
@@ -72,8 +61,12 @@ export function createOpenRouterProvider(config: OpenRouterConfig): LlmProvider 
     }
     const data = (await res.json()) as { choices?: { message?: { content?: unknown } }[] };
     const text = data.choices?.[0]?.message?.content;
-    if (typeof text !== "string") throw new Error("The language model returned no text.");
-    return schema.parse(JSON.parse(extractJson(text)));
+    if (typeof text !== "string") throw new Error(`${model} returned no text.`);
+    try {
+      return schema.parse(JSON.parse(extractJson(text)));
+    } catch {
+      throw new Error(`${model} did not return usable JSON.`);
+    }
   }
 }
 
