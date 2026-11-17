@@ -11,6 +11,7 @@ export type OpenRouterConfig = {
   model: string; // the first choice
   fallbackModels?: string[]; // asked at the same time as the first choice
   totalBudgetMs?: number; // the most time one request may take
+  retryBaseMs?: number; // first wait before asking a busy model again
   fetchImpl?: typeof fetch;
 };
 
@@ -24,9 +25,11 @@ export function createOpenRouterProvider(config: OpenRouterConfig): LlmProvider 
       // slow model cannot use up the time of the others. One time limit covers
       // them all, so the page that is waiting is never stalled.
       const stop = new AbortController();
-      const signal = AbortSignal.any([stop.signal, AbortSignal.timeout(config.totalBudgetMs ?? 30_000)]);
+      const budget = config.totalBudgetMs ?? 30_000;
+      const deadline = Date.now() + budget;
+      const signal = AbortSignal.any([stop.signal, AbortSignal.timeout(budget)]);
       try {
-        return await Promise.any(models.map((model) => callModel(model, prompt, schema, signal)));
+        return await Promise.any(models.map((model) => askWithRetry(model, prompt, schema, signal, deadline)));
       } catch (error) {
         const reasons = error instanceof AggregateError ? error.errors : [error];
         throw new Error(reasons.map((r) => (r instanceof Error ? r.message : String(r))).join(" | "));
@@ -35,6 +38,27 @@ export function createOpenRouterProvider(config: OpenRouterConfig): LlmProvider 
       }
     },
   };
+
+  // A model that says it is busy (429) is asked again after a short wait, as
+  // long as there is time left. Any other failure ends that model's turn.
+  async function askWithRetry<T>(
+    model: string,
+    prompt: string,
+    schema: GenerateJsonInput<T>["schema"],
+    signal: AbortSignal,
+    deadline: number,
+  ): Promise<T> {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await callModel(model, prompt, schema, signal);
+      } catch (error) {
+        const busy = error instanceof BusyError;
+        const wait = (config.retryBaseMs ?? 1500) * attempt;
+        if (!busy || signal.aborted || Date.now() + wait + 3000 > deadline) throw error;
+        await new Promise((resolve) => setTimeout(resolve, wait));
+      }
+    }
+  }
 
   async function callModel<T>(
     model: string,
@@ -57,7 +81,8 @@ export function createOpenRouterProvider(config: OpenRouterConfig): LlmProvider 
     });
     if (!res.ok) {
       const detail = await res.text().catch(() => "");
-      throw new Error(`The language model service answered ${res.status} for ${model}. ${detail.slice(0, 120)}`.trim());
+      const message = `The language model service answered ${res.status} for ${model}. ${detail.slice(0, 120)}`.trim();
+      throw res.status === 429 ? new BusyError(message) : new Error(message);
     }
     const data = (await res.json()) as { choices?: { message?: { content?: unknown } }[] };
     const text = data.choices?.[0]?.message?.content;
@@ -77,3 +102,5 @@ function extractJson(text: string): string {
   if (start === -1 || end <= start) throw new Error("The language model did not return JSON.");
   return text.slice(start, end + 1);
 }
+
+class BusyError extends Error {}

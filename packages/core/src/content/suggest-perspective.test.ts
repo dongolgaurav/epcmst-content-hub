@@ -83,9 +83,22 @@ test("when every model fails, each reason is kept", async () => {
     const { model } = JSON.parse(init.body);
     return { ok: false, status: 429, text: async () => `${model} busy`, json: async () => ({}) };
   }) as unknown as typeof fetch;
-  const provider = createOpenRouterProvider({ apiKey: "k", model: "a", fallbackModels: ["b"], fetchImpl: f });
+  const provider = createOpenRouterProvider({ apiKey: "k", model: "a", fallbackModels: ["b"], totalBudgetMs: 2000, fetchImpl: f });
   await assert.rejects(
     provider.generateJson({ task: "t", prompt: "p", schema: z.object({ perspective: z.string() }) }),
     /a busy.*\| .*b busy/,
   );
+});
+
+test("a busy model is asked again and its second answer is used", async () => {
+  let calls = 0;
+  const f = (async () => {
+    calls += 1;
+    return calls === 1
+      ? { ok: false, status: 429, text: async () => "busy", json: async () => ({}) }
+      : { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: JSON.stringify({ perspective: good }) } }] }) };
+  }) as unknown as typeof fetch;
+  const provider = createOpenRouterProvider({ apiKey: "k", model: "only", retryBaseMs: 10, totalBudgetMs: 5000, fetchImpl: f });
+  assert.equal(await suggestPerspective(provider, input), good);
+  assert.equal(calls, 2);
 });

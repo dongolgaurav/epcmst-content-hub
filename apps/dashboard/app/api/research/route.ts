@@ -59,16 +59,18 @@ export async function POST(request: Request) {
   const loaded = loadWorkspaceForPicker();
   const provider = loaded ? getPerspectiveProvider(loaded.config) : null;
   const model = process.env.OPENROUTER_MODEL ?? "";
+  // Drafts start one second apart, so the model service is not hit with every
+  // request in the same instant (that burst is what makes it answer "busy").
   const perspectives = await Promise.all(
-    drafts.map((d) =>
+    drafts.map((d, i) =>
       provider && loaded
-        ? suggestPerspective(provider, {
+        ? new Promise((r) => setTimeout(r, i * 1000)).then(() => suggestPerspective(provider, {
             headline: d.headline,
             summary: d.summary,
             paragraphs: d.paragraphs,
             keyword: d.topic,
             voice: loaded.config.voice,
-          })
+          }))
         : Promise.resolve(null),
     ),
   );
