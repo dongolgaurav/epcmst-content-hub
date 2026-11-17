@@ -1,6 +1,7 @@
 "use client";
 
-// Sticky white header with the wordmark and the three main screens.
+// Sticky white header with the wordmark, the main screens, and a link to the
+// public news site (opens in a new tab).
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import brand from "@content-hub/design-tokens/brand.json";
@@ -14,7 +15,7 @@ const nav = [
   { href: "/settings", label: "Settings" },
 ];
 
-export function AppHeader({ email }: { email: string }) {
+export function AppHeader({ email, newsUrl }: { email: string; newsUrl: string | null }) {
   const pathname = usePathname();
   return (
     <header className="sticky top-0 z-40 border-b border-charcoal/15 bg-surface-white shadow-sm">
@@ -38,6 +39,18 @@ export function AppHeader({ email }: { email: string }) {
                 </li>
               );
             })}
+            {newsUrl && (
+              <li>
+                <a
+                  href={newsUrl}
+                  target="_blank"
+                  rel="noopener"
+                  className="border-b-2 border-transparent pb-1 text-charcoal hover:text-primary"
+                >
+                  Public site ↗
+                </a>
+              </li>
+            )}
           </ul>
         </nav>
         <form action={signOut} className="flex items-center gap-3 text-xs">
