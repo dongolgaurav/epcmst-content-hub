@@ -72,6 +72,17 @@ scoring:
   relevance_threshold: 0.5
   auto_draft_count: 5
 
+auto_search:
+  # Searched once a day by the automatic news run. Generic industry topics,
+  # not client keywords. Each topic is one news search.
+  topics:
+    - "major energy project approved"
+    - "pipeline project construction"
+    - "power transmission line project"
+    - "water treatment plant contract"
+    - "infrastructure contract awarded"
+  location: canada   # canada or usa
+
 voice:
   angle_prompt: "Explain what each story means for a local operator."
   required_angle: "What this means for a contractor or operator in this region"

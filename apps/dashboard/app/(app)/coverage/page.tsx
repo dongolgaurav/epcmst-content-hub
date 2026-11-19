@@ -1,4 +1,5 @@
-import { getWorkspaceBySlug, listCategoryCoverage } from "@content-hub/core";
+import { getWorkspaceBySlug, listCategoryCoverage, listRecentActivity } from "@content-hub/core";
+import { AUTO_RUN_KIND } from "../../../lib/news-agent/auto-run";
 import { getDb } from "../../../lib/db";
 import { TitleBand } from "../../../components/TitleBand";
 import { Panel } from "../../../components/Panel";
@@ -6,14 +7,19 @@ import { Panel } from "../../../components/Panel";
 type Load =
   | { state: "no-workspace" }
   | { state: "failed" }
-  | { state: "ok"; categories: Awaited<ReturnType<typeof listCategoryCoverage>> };
+  | {
+      state: "ok";
+      categories: Awaited<ReturnType<typeof listCategoryCoverage>>;
+      runs: Awaited<ReturnType<typeof listRecentActivity>>;
+    };
 
 async function load(): Promise<Load> {
   try {
     const db = getDb();
     const ws = await getWorkspaceBySlug(db, process.env.WORKSPACE_SLUG ?? "example");
     if (!ws) return { state: "no-workspace" };
-    return { state: "ok", categories: await listCategoryCoverage(db, ws.id) };
+    const [categories, runs] = await Promise.all([listCategoryCoverage(db, ws.id), listRecentActivity(db, ws.id, AUTO_RUN_KIND, 7)]);
+    return { state: "ok", categories, runs };
   } catch {
     return { state: "failed" };
   }
@@ -56,6 +62,34 @@ export default async function CoveragePage() {
               );
             })}
           </div>
+        )}
+        {data.state === "ok" && (
+          <section aria-labelledby="runs-heading" className="mt-12 space-y-4">
+            <h2 id="runs-heading" className="text-xl font-bold tracking-heading">Automatic news runs</h2>
+            {data.runs.length === 0 && (
+              <Panel><p className="text-charcoal/70">No automatic runs yet. The first one runs tomorrow morning, or press Run now in the Inbox.</p></Panel>
+            )}
+            {data.runs.map((run) => {
+              const d = run.detail as Record<string, unknown>;
+              const n = (k: string) => (typeof d[k] === "number" ? (d[k] as number) : 0);
+              const problems = Array.isArray(d.problems) ? (d.problems as unknown[]).filter((p): p is string => typeof p === "string") : [];
+              const when = new Date(run.createdAt).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Edmonton" });
+              return (
+                <Panel key={run.id}>
+                  <div className="flex flex-col gap-1 md:flex-row md:items-baseline md:justify-between">
+                    <p className="font-bold text-charcoal">{when}</p>
+                    <p className="text-xs uppercase tracking-widest text-charcoal/60">
+                      {d.trigger === "button" ? "Run now" : "Morning run"} · past {d.freshness === "week" ? "week" : "day"}
+                    </p>
+                  </div>
+                  <p className="mt-2 text-sm text-charcoal">
+                    {n("found")} stories found · {n("alreadySaved")} already saved · {n("picked")} picked · {n("drafted")} drafted · {n("perspectives")} with an AI perspective
+                  </p>
+                  {problems.length > 0 && <p className="mt-2 text-sm text-charcoal/70">{problems.join(" ")}</p>}
+                </Panel>
+              );
+            })}
+          </section>
         )}
       </main>
     </>

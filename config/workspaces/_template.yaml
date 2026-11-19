@@ -69,6 +69,11 @@ scoring:
   relevance_threshold: 0.5       # clusters below this go under "Lower-ranked ideas"
   auto_draft_count: 5            # drafts per scheduled run
 
+auto_search:
+  # Topics the automatic news run searches once a day, and where (canada or usa).
+  topics: []
+  location: canada
+
 voice:
   angle_prompt: "TBD in the client's own words"
   required_angle: "What this means for a contractor or operator in this region"

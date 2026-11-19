@@ -22,6 +22,14 @@ export {
 export { createSyntheticProvider } from "./llm/synthetic";
 export { createGeminiProvider } from "./llm/gemini";
 export { createOpenRouterProvider, type OpenRouterConfig } from "./llm/openrouter";
+export {
+  scoreRelevance,
+  buildRelevancePrompt,
+  cleanRelevance,
+  pickStoriesToDraft,
+  type Relevance,
+  type RelevanceInput,
+} from "./content/score-relevance";
 export { suggestPerspective, buildPerspectivePrompt, cleanPerspective, type PerspectiveInput } from "./content/suggest-perspective";
 export {
   recordReviewDecision,
@@ -40,10 +48,12 @@ export {
   type DecideOnItemResult,
 } from "./review/drafts";
 export { ensureAppUser } from "./auth/app-user";
+export { recordActivity, listRecentActivity } from "./activity/log";
 export {
   getWorkspaceBySlug,
   listDraftsForReview,
   listApprovedForPublish,
+  findSavedSourceUrls,
   listLowerRankedIdeas,
   getDraftForReview,
   listCategoryCoverage,

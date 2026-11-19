@@ -3,7 +3,8 @@
 // read. Drafts are added to the Inbox as they are made. There is no sample
 // data: with live search off, it says so. Nothing about the search is logged.
 import { NextResponse } from "next/server";
-import { saveDraftsForReview, suggestPerspective } from "@content-hub/core";
+import { saveDraftsForReview } from "@content-hub/core";
+import { writePerspectives } from "@/lib/news-agent/perspectives";
 import { getPerspectiveProvider } from "@/lib/perspective-provider";
 import { draftFromSource } from "@/lib/news-agent/draft";
 import { getDb } from "@/lib/db";
@@ -59,21 +60,7 @@ export async function POST(request: Request) {
   const loaded = loadWorkspaceForPicker();
   const provider = loaded ? getPerspectiveProvider(loaded.config) : null;
   const model = process.env.OPENROUTER_MODEL ?? "";
-  // Drafts start one second apart, so the model service is not hit with every
-  // request in the same instant (that burst is what makes it answer "busy").
-  const perspectives = await Promise.all(
-    drafts.map((d, i) =>
-      provider && loaded
-        ? new Promise((r) => setTimeout(r, i * 1000)).then(() => suggestPerspective(provider, {
-            headline: d.headline,
-            summary: d.summary,
-            paragraphs: d.paragraphs,
-            keyword: d.topic,
-            voice: loaded.config.voice,
-          }))
-        : Promise.resolve(null),
-    ),
-  );
+  const perspectives = await writePerspectives(drafts, provider, loaded?.config.voice ?? null);
 
   // Tell the reviewer, in plain words, when a helper did not work. The page
   // carries on without it: the reasons are in the server log.
@@ -104,6 +91,7 @@ export async function POST(request: Request) {
         paragraphs: d.paragraphs,
         source: d.source,
         ...(perspectives[i] ? { perspective: { text: perspectives[i] as string, draftedBy: model } } : {}),
+        origin: "research" as const,
       })),
     });
     if (out.ok) {

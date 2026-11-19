@@ -21,3 +21,15 @@ test("parseBraveNews returns nothing for an unexpected reply", () => {
   assert.deepEqual(parseBraveNews(null), []);
   assert.deepEqual(parseBraveNews({ results: "x" }), []);
 });
+
+import { keepRecent } from "./search";
+
+test("keepRecent keeps only stories inside the window, and drops undated ones", () => {
+  const now = Date.parse("2026-11-19T12:00:00Z");
+  const at = (h: number) => ({ title: "t", link: `https://x.test/${h}`, source: "s", snippet: "", publishedAt: new Date(now - h * 3_600_000) });
+  const undated = { title: "t", link: "https://x.test/u", source: "s", snippet: "", publishedAt: null };
+  const items = [at(2), at(20), at(30), at(24 * 6), at(24 * 9), undated];
+  assert.deepEqual(keepRecent(items, "day", now).map((i) => i.link), ["https://x.test/2", "https://x.test/20"]);
+  assert.equal(keepRecent(items, "week", now).length, 4);
+  assert.equal(keepRecent(items, undefined, now).length, 6);
+});

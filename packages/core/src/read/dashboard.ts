@@ -1,6 +1,6 @@
 // Read functions for the private dashboard. These are not public. The hub must
 // never import them. They include drafts, opportunities and reviews.
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import type { Db } from "../db/client";
 import { contentItem, keyword, keywordCategory, opportunity, socialVariant, workspace } from "../db/schema";
 
@@ -19,11 +19,24 @@ export async function listDraftsForReview(db: Db, workspaceId: string) {
       targetKeywords: contentItem.targetKeywords,
       sourceUrl: contentItem.sourceUrl,
       scoreReasoning: opportunity.scoreReasoning,
+      frontmatter: contentItem.frontmatter,
+      createdAt: contentItem.createdAt,
     })
     .from(contentItem)
     .leftJoin(opportunity, eq(opportunity.id, contentItem.opportunityId))
     .where(and(eq(contentItem.workspaceId, workspaceId), eq(contentItem.status, "in_review")))
     .orderBy(desc(contentItem.createdAt));
+}
+
+// Which of these source links already have an article in this workspace, in
+// any state. The automatic run skips them so it never drafts a story twice.
+export async function findSavedSourceUrls(db: Db, workspaceId: string, urls: string[]): Promise<Set<string>> {
+  if (urls.length === 0) return new Set();
+  const rows = await db
+    .select({ sourceUrl: contentItem.sourceUrl })
+    .from(contentItem)
+    .where(and(eq(contentItem.workspaceId, workspaceId), inArray(contentItem.sourceUrl, urls)));
+  return new Set(rows.map((r) => r.sourceUrl).filter((u): u is string => Boolean(u)));
 }
 
 // Approved articles that have not been published yet, most recently approved first.

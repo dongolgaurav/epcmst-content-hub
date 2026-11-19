@@ -4,6 +4,7 @@ import { getDb } from "../../../lib/db";
 import { TitleBand } from "../../../components/TitleBand";
 import { Panel } from "../../../components/Panel";
 import { Button } from "../../../components/Button";
+import { RunNowButton } from "../../../components/RunNowButton";
 
 type Load =
   | { state: "no-workspace" }
@@ -48,35 +49,58 @@ export default async function InboxPage() {
 
         {data.state === "ok" && (
           <section aria-labelledby="drafts-heading" className="space-y-6">
-            <h2 id="drafts-heading" className="text-xl font-bold tracking-heading">Ready for review</h2>
+            <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+              <div>
+                <h2 id="drafts-heading" className="text-xl font-bold tracking-heading">Ready for review</h2>
+                <p className="mt-1 text-sm text-charcoal/70">New stories are searched and drafted for you each morning.</p>
+              </div>
+              <RunNowButton />
+            </div>
             {data.drafts.length === 0 && (
               <Panel><p className="text-charcoal/70">Nothing is waiting for your review yet. New drafts will appear here.</p></Panel>
             )}
-            {data.drafts.map((draft) => (
-              <Panel key={draft.id}>
-                <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-                  <div className="min-w-0 flex-1">
-                    <h3 className="text-lg font-bold text-charcoal">{draft.title}</h3>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {draft.targetKeywords.map((k) => (
-                        <span key={k} className="rounded-button border border-charcoal/15 px-2 py-0.5 text-xs text-charcoal/80">{k}</span>
-                      ))}
-                    </div>
-                    {draft.scoreReasoning && <p className="mt-3 text-sm text-charcoal/70">{draft.scoreReasoning}</p>}
-                    {draft.sourceUrl && (
-                      <a href={draft.sourceUrl} className="mt-3 inline-block text-sm font-bold text-primary hover:underline">
-                        Source article
-                      </a>
-                    )}
-                  </div>
-                  <Link
-                    href={`/review/${draft.id}`}
-                    className="shrink-0 rounded-button bg-primary px-5 py-2.5 text-center text-sm font-bold uppercase tracking-wide text-surface-white hover:opacity-90"
-                  >
-                    Review
-                  </Link>
-                </div>
-              </Panel>
+            {groupByAge(data.drafts).map((group) => (
+              <div key={group.label} className="space-y-4">
+                <h3 className="text-sm font-bold uppercase tracking-widest text-primary">{group.label}</h3>
+                {group.items.map((draft) => {
+                  const fm = (draft.frontmatter ?? {}) as Record<string, unknown>;
+                  const score = typeof fm.relevanceScore === "number" ? fm.relevanceScore : null;
+                  const reason = typeof fm.relevanceReason === "string" ? fm.relevanceReason : null;
+                  const automatic = fm.origin === "automatic";
+                  return (
+                    <Panel key={draft.id}>
+                      <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                        <div className="min-w-0 flex-1">
+                          <h4 className="text-lg font-bold text-charcoal">{draft.title}</h4>
+                          <div className="mt-2 flex flex-wrap gap-2">
+                            {automatic && (
+                              <span className="rounded-button bg-primary px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-surface-white">Found for you</span>
+                            )}
+                            {score !== null && (
+                              <span className="rounded-button border border-primary px-2 py-0.5 text-xs font-bold text-primary">Relevance {Math.round(score * 100)}%</span>
+                            )}
+                            {draft.targetKeywords.map((k) => (
+                              <span key={k} className="rounded-button border border-charcoal/15 px-2 py-0.5 text-xs text-charcoal/80">{k}</span>
+                            ))}
+                          </div>
+                          {(reason ?? draft.scoreReasoning) && <p className="mt-3 text-sm text-charcoal/70">{reason ?? draft.scoreReasoning}</p>}
+                          {draft.sourceUrl && (
+                            <a href={draft.sourceUrl} className="mt-3 inline-block text-sm font-bold text-primary hover:underline">
+                              Source article
+                            </a>
+                          )}
+                        </div>
+                        <Link
+                          href={`/review/${draft.id}`}
+                          className="shrink-0 rounded-button bg-primary px-5 py-2.5 text-center text-sm font-bold uppercase tracking-wide text-surface-white hover:opacity-90"
+                        >
+                          Review
+                        </Link>
+                      </div>
+                    </Panel>
+                  );
+                })}
+              </div>
             ))}
           </section>
         )}
@@ -130,4 +154,16 @@ export default async function InboxPage() {
       </main>
     </>
   );
+}
+
+// Drafts split into "New today", "This week" and "Earlier", newest first.
+function groupByAge<T extends { createdAt: Date }>(items: T[]) {
+  const now = Date.now();
+  const day = 86_400_000;
+  const groups = [
+    { label: "New today", items: items.filter((d) => now - new Date(d.createdAt).getTime() < day) },
+    { label: "This week", items: items.filter((d) => { const age = now - new Date(d.createdAt).getTime(); return age >= day && age < 7 * day; }) },
+    { label: "Earlier", items: items.filter((d) => now - new Date(d.createdAt).getTime() >= 7 * day) },
+  ];
+  return groups.filter((g) => g.items.length > 0);
 }

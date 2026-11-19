@@ -47,6 +47,7 @@ export type SearchOptions = {
   market?: string; // news edition, for example "en-CA"
   regionTerms?: string[]; // place names; with none, no region rule applies
   regionMode?: RegionMode; // default "prefer": region matches first, nothing hidden
+  freshness?: "day" | "week"; // only news from the past day or week; none = any age
 };
 
 // The one entry point the rest of the agent calls. "topic" is what to look
@@ -75,7 +76,7 @@ export async function getNewsForTopic(topic: string, options: SearchOptions = {}
   // is steadier than the public feeds below, which stay as the fallback.
   const braveKey = process.env.BRAVE_SEARCH_API_KEY;
   if (braveKey) {
-    attempts.push({ provider: "brave", search: () => searchBraveNews(topic, fetchLimit, market, braveKey) });
+    attempts.push({ provider: "brave", search: () => searchBraveNews(topic, fetchLimit, market, braveKey, options.freshness) });
   }
   attempts.push(
     { provider: "bing", search: () => searchBingNews(buildSearchQuery(topic, { terms }, "first"), fetchLimit, market) },
@@ -85,7 +86,7 @@ export async function getNewsForTopic(topic: string, options: SearchOptions = {}
   let empty: { provider: "brave" | "bing" | "google"; dropped: number } | null = null;
   for (const { provider, search } of attempts) {
     try {
-      const found = await search();
+      const found = keepRecent(await search(), options.freshness);
       const filtered = filterByRegion(found, terms, mode);
       const items = filtered.items.slice(0, RESULT_LIMIT);
       if (items.length === 0) {
@@ -109,6 +110,15 @@ export async function getNewsForTopic(topic: string, options: SearchOptions = {}
   throw lastError ?? new Error("News search failed");
 }
 
+// With a freshness window, drop anything older than it. A story with no date
+// is dropped too, because it cannot be shown to be recent. The public feeds
+// have no date filter of their own, so this is what applies it to them.
+export function keepRecent(items: NewsItem[], freshness?: "day" | "week", now = Date.now()): NewsItem[] {
+  if (!freshness) return items;
+  const cutoff = now - (freshness === "day" ? 1 : 7) * 86_400_000 - 3_600_000; // an hour of slack
+  return items.filter((i) => i.publishedAt !== null && i.publishedAt.getTime() >= cutoff);
+}
+
 // --- Brave News Search API --------------------------------------------------
 // Needs BRAVE_SEARCH_API_KEY (a secret, set in Vercel or .env.local). The
 // country comes from the news edition ("en-CA" gives "CA").
@@ -118,10 +128,12 @@ export async function searchBraveNews(
   limit: number,
   market: string,
   apiKey: string,
+  freshness?: "day" | "week",
 ): Promise<NewsItem[]> {
   const country = (market.split("-")[1] ?? "").toUpperCase();
   const params = new URLSearchParams({ q: topic, count: String(Math.min(limit, 50)), spellcheck: "0" });
   if (country) params.set("country", country);
+  if (freshness) params.set("freshness", freshness === "day" ? "pd" : "pw");
   const res = await fetch(`${BRAVE_NEWS_URL}?${params}`, {
     headers: { Accept: "application/json", "X-Subscription-Token": apiKey },
     signal: AbortSignal.timeout(10_000),

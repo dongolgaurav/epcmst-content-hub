@@ -31,8 +31,9 @@ export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
   const isApi = path.startsWith("/api");
   // Open to signed-out visitors: signing in, asking for a password reset, and
-  // the page the emailed link lands on (it signs the person in for the reset).
-  const publicPaths = ["/login", "/forgot-password", "/auth/confirm"];
+  // the page the emailed link lands on (it signs the person in for the reset),
+  // and the scheduled jobs, which check their own secret instead of a session.
+  const publicPaths = ["/login", "/forgot-password", "/auth/confirm", "/api/cron"];
   const isPublic = publicPaths.some((p) => path === p || path.startsWith(`${p}/`));
   if (!user && !isPublic) {
     // API calls get a plain 401 they can show, not a redirect to a web page.

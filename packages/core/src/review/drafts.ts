@@ -17,6 +17,9 @@ export type DraftToSave = {
   source: { name: string; url: string; date: string };
   // Optional first draft of the perspective, written by a model for the reviewer to edit.
   perspective?: { text: string; draftedBy: string };
+  // Set by the automatic news run: how relevant the model scored the story.
+  relevance?: { score: number; reason: string };
+  origin?: "automatic" | "research";
 };
 
 export type SavedDraft = { sourceUrl: string; contentItemId: string; status: ContentStatus; created: boolean };
@@ -63,6 +66,8 @@ export async function saveDraftsForReview(
             sourceName: draft.source.name,
             sourceDate: draft.source.date,
             ...(draft.perspective ? { perspectiveDraftedBy: draft.perspective.draftedBy } : {}),
+            ...(draft.relevance ? { relevanceScore: draft.relevance.score, relevanceReason: draft.relevance.reason } : {}),
+            ...(draft.origin ? { origin: draft.origin } : {}),
           },
           status: "in_review",
         })

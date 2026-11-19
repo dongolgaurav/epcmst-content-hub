@@ -60,6 +60,13 @@ const workspaceFileSchema = z.object({
       auto_draft_count: z.number().int().min(0).default(5),
     })
     .default({ relevance_threshold: 0.5, auto_draft_count: 5 }),
+  // The automatic news run: the topics it searches for each day, and where.
+  auto_search: z
+    .object({
+      topics: z.array(z.string().min(1)).default([]),
+      location: z.enum(["canada", "usa"]).default("canada"),
+    })
+    .default({ topics: [], location: "canada" }),
   voice: z.object({
     angle_prompt: z.string(),
     required_angle: z.string(),
@@ -84,6 +91,7 @@ export type WorkspaceConfig = {
   externalLlmApproved: boolean;
   relevanceThreshold: number;
   autoDraftCount: number;
+  autoSearch: { topics: string[]; location: "canada" | "usa" };
   voice: { angle: string; requiredAngle: string; perspectiveHeading: string };
 };
 
@@ -103,6 +111,7 @@ export function parseWorkspaceConfig(raw: unknown): WorkspaceConfig {
     externalLlmApproved: f.data_policy.external_llm_approved,
     relevanceThreshold: f.scoring.relevance_threshold,
     autoDraftCount: f.scoring.auto_draft_count,
+    autoSearch: { topics: f.auto_search.topics, location: f.auto_search.location },
     voice: {
       angle: f.voice.angle_prompt,
       requiredAngle: f.voice.required_angle,
