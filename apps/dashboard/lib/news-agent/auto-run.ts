@@ -83,6 +83,10 @@ export async function runAutomaticSearch(trigger: "schedule" | "button"): Promis
       const result = await getNewsForTopic(topic, {
         market: location.market,
         regionTerms: location.terms,
+        // The automatic run only keeps stories that name a place in the
+        // country. The Research page only lists them first.
+        regionMatchTerms: location.matchTerms,
+        regionMode: "strict",
         freshness: summary.freshness,
       });
       for (const item of result.researched) candidates.push({ topic, item });
@@ -114,6 +118,7 @@ export async function runAutomaticSearch(trigger: "schedule" | "button"): Promis
               headline: c.item.title,
               snippet: c.item.snippet || c.item.articleText.slice(0, 400),
               topic: c.topic,
+              location: location.label,
               voice: config.voice,
             }),
           }))

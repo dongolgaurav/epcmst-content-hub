@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { cleanRelevance, pickStoriesToDraft, scoreRelevance } from "./score-relevance";
 import { createSyntheticProvider } from "../llm/synthetic";
 
-const input = { headline: "Example project approved", snippet: "A plan.", topic: "example topic", voice: { angle: "Plain.", requiredAngle: "Operators." } };
+const input = { headline: "Example project approved", snippet: "A plan.", topic: "example topic", location: "Freedonia", voice: { angle: "Plain.", requiredAngle: "Operators." } };
 
 test("cleanRelevance keeps the score between 0 and 1 and tidies the reason", () => {
   assert.deepEqual(cleanRelevance({ score: 1.7, reason: "  A  real   project. " }), { score: 1, reason: "A real project." });

@@ -45,7 +45,8 @@ export type NewsSearchResult = {
 
 export type SearchOptions = {
   market?: string; // news edition, for example "en-CA"
-  regionTerms?: string[]; // place names; with none, no region rule applies
+  regionTerms?: string[]; // place names added to the search; with none, no region rule applies
+  regionMatchTerms?: string[]; // place names a story must mention to count as in the region (default: regionTerms)
   regionMode?: RegionMode; // default "prefer": region matches first, nothing hidden
   freshness?: "day" | "week"; // only news from the past day or week; none = any age
 };
@@ -87,7 +88,7 @@ export async function getNewsForTopic(topic: string, options: SearchOptions = {}
   for (const { provider, search } of attempts) {
     try {
       const found = keepRecent(await search(), options.freshness);
-      const filtered = filterByRegion(found, terms, mode);
+      const filtered = filterByRegion(found, options.regionMatchTerms ?? terms, mode);
       const items = filtered.items.slice(0, RESULT_LIMIT);
       if (items.length === 0) {
         console.warn(`News search via ${provider} found nothing usable.`);

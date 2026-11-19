@@ -127,6 +127,6 @@ function resolveSearch(input: { angle?: unknown; location?: unknown }): Resolved
     topic: angle,
     search: angle,
     query: buildSearchQuery(angle, location),
-    options: { market: location.market, regionTerms: location.terms },
+    options: { market: location.market, regionTerms: location.terms, regionMatchTerms: location.matchTerms },
   };
 }
