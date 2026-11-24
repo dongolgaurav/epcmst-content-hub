@@ -60,6 +60,11 @@ const workspaceFileSchema = z.object({
       auto_draft_count: z.number().int().min(0).default(5),
     })
     .default({ relevance_threshold: 0.5, auto_draft_count: 5 }),
+  // Statistics Canada figures shown on the Review page and given to the AI as
+  // facts it may use. product_id is the table, coordinate picks the series.
+  market_figures: z
+    .array(z.object({ label: z.string().min(1), product_id: z.number().int(), coordinate: z.string().min(1) }))
+    .default([]),
   // The automatic news run: the topics it searches for each day, and where.
   auto_search: z
     .object({
@@ -92,6 +97,7 @@ export type WorkspaceConfig = {
   relevanceThreshold: number;
   autoDraftCount: number;
   autoSearch: { topics: string[]; location: "canada" | "usa" };
+  marketFigures: { label: string; productId: number; coordinate: string }[];
   voice: { angle: string; requiredAngle: string; perspectiveHeading: string };
 };
 
@@ -112,6 +118,7 @@ export function parseWorkspaceConfig(raw: unknown): WorkspaceConfig {
     relevanceThreshold: f.scoring.relevance_threshold,
     autoDraftCount: f.scoring.auto_draft_count,
     autoSearch: { topics: f.auto_search.topics, location: f.auto_search.location },
+    marketFigures: f.market_figures.map((m) => ({ label: m.label, productId: m.product_id, coordinate: m.coordinate })),
     voice: {
       angle: f.voice.angle_prompt,
       requiredAngle: f.voice.required_angle,

@@ -14,6 +14,12 @@ const all = result.state === "ok" ? result.value : [];
 const topics = [...new Set(all.map((a) => a.frontmatter.topic).filter((t): t is string => typeof t === "string"))];
 const active = Astro.url.searchParams.get("topic");
 const articles = active ? all.filter((a) => a.frontmatter.topic === active) : all;
+// The article's Unsplash photo, small, for the card. Only Unsplash addresses.
+function cardImage(fm: Record<string, unknown>) {
+  const h = fm.heroImage as Record<string, unknown> | undefined;
+  if (!h || typeof h.thumb !== "string" || !h.thumb.startsWith("https://images.unsplash.com/")) return null;
+  return { src: h.thumb, alt: typeof h.alt === "string" ? h.alt : "" };
+}
 ---
 <Layout
   title="Industry News & Project Updates | News"
@@ -69,6 +75,7 @@ const articles = active ? all.filter((a) => a.frontmatter.topic === active) : al
               category={typeof article.frontmatter.topic === "string" ? article.frontmatter.topic : "News"}
               title={article.title}
               description={article.description}
+              image={cardImage(article.frontmatter)}
             />
           ))}
         </div>

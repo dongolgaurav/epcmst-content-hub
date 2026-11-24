@@ -69,6 +69,8 @@ scoring:
   relevance_threshold: 0.5       # clusters below this go under "Lower-ranked ideas"
   auto_draft_count: 5            # drafts per scheduled run
 
+market_figures: []   # Statistics Canada series: label, product_id, coordinate
+
 auto_search:
   # Topics the automatic news run searches once a day, and where (canada or usa).
   topics: []

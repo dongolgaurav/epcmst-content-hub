@@ -5,6 +5,8 @@
 import { NextResponse } from "next/server";
 import { saveDraftsForReview } from "@content-hub/core";
 import { writePerspectives } from "@/lib/news-agent/perspectives";
+import { marketFactsOrNone } from "@/lib/integrations/statcan";
+import { enrichDrafts } from "@/lib/news-agent/enrich";
 import { getPerspectiveProvider } from "@/lib/perspective-provider";
 import { draftFromSource } from "@/lib/news-agent/draft";
 import { getDb } from "@/lib/db";
@@ -60,12 +62,16 @@ export async function POST(request: Request) {
   const loaded = loadWorkspaceForPicker();
   const provider = loaded ? getPerspectiveProvider(loaded.config) : null;
   const model = process.env.OPENROUTER_MODEL ?? "";
-  const perspectives = await writePerspectives(drafts, provider, loaded?.config.voice ?? null);
+  const facts = provider && loaded ? await marketFactsOrNone(loaded.config.marketFigures) : [];
+  const [perspectives, enriched] = await Promise.all([
+    writePerspectives(drafts, provider, loaded?.config.voice ?? null, facts),
+    enrichDrafts(drafts.map((d) => d.topic)),
+  ]);
 
   // Tell the reviewer, in plain words, when a helper did not work. The page
   // carries on without it: the reasons are in the server log.
   const missed = provider ? perspectives.filter((p) => !p).length : 0;
-  const notices: string[] = [];
+  const notices: string[] = [...enriched.problems];
   if (result.backupUsed) {
     notices.push("Our main news source was not available, so these stories came from a backup source.");
   }
@@ -92,6 +98,8 @@ export async function POST(request: Request) {
         source: d.source,
         ...(perspectives[i] ? { perspective: { text: perspectives[i] as string, draftedBy: model } } : {}),
         origin: "research" as const,
+        relatedData: enriched.extras[i].relatedData,
+        ...(enriched.extras[i].heroImage ? { heroImage: enriched.extras[i].heroImage ?? undefined } : {}),
       })),
     });
     if (out.ok) {

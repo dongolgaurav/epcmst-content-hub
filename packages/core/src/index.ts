@@ -41,6 +41,8 @@ export {
 export {
   saveDraftsForReview,
   decideOnItem,
+  setHeroImage,
+  type HeroImage,
   type DraftToSave,
   type SavedDraft,
   type SaveDraftsResult,

@@ -34,6 +34,20 @@ const perspective =
   article && typeof article.frontmatter.perspective === "string" ? article.frontmatter.perspective : (split?.perspective ?? null);
 const serviceUrl = article && typeof article.frontmatter.relatedServiceUrl === "string" ? article.frontmatter.relatedServiceUrl : null;
 const topic = article && typeof article.frontmatter.topic === "string" ? article.frontmatter.topic : null;
+// Header photo (Unsplash) and related government datasets, saved with the draft.
+// Only Unsplash photo addresses are shown, with the credit Unsplash requires.
+const hero = (() => {
+  const h = article?.frontmatter.heroImage as Record<string, unknown> | undefined;
+  if (!h || typeof h.url !== "string" || !h.url.startsWith("https://images.unsplash.com/")) return null;
+  const text = (k: string) => (typeof h[k] === "string" ? (h[k] as string) : "");
+  return { url: text("url"), alt: text("alt"), author: text("author"), authorUrl: text("authorUrl") };
+})();
+const relatedData = Array.isArray(article?.frontmatter.relatedData)
+  ? (article.frontmatter.relatedData as { title?: unknown; publisher?: unknown; url?: unknown }[]).filter(
+      (d): d is { title: string; publisher: string; url: string } =>
+        typeof d.title === "string" && typeof d.url === "string" && d.url.startsWith("https://open.canada.ca/"),
+    )
+  : [];
 const dateLabel = article?.publishedAt
   ? article.publishedAt.toLocaleDateString("en-CA", { year: "numeric", month: "long", day: "numeric" })
   : null;
@@ -70,6 +84,15 @@ const dateLabel = article?.publishedAt
 
       <section class="bg-surface-white">
         <article class="mx-auto max-w-3xl px-6 py-16">
+          {hero && (
+            <figure class="mb-12">
+              <img src={hero.url} alt={hero.alt} class="aspect-video w-full rounded-card object-cover" />
+              <figcaption class="mt-2 text-xs text-charcoal/60">
+                Photo by <a href={hero.authorUrl} rel="noopener" class="underline">{hero.author}</a> on{" "}
+                <a href="https://unsplash.com/?utm_source=industry_content_hub&utm_medium=referral" rel="noopener" class="underline">Unsplash</a>
+              </figcaption>
+            </figure>
+          )}
           <div class="space-y-6 text-lg leading-relaxed text-charcoal">
             {/* Plain paragraphs only. Raw HTML from drafts is never inserted. */}
             {paragraphs.map((p) => <p>{p}</p>)}
@@ -80,6 +103,20 @@ const dateLabel = article?.publishedAt
               <p class="text-xs font-bold uppercase tracking-widest text-primary">Our perspective</p>
               <p class="mt-3 text-lg leading-relaxed text-charcoal">{perspective}</p>
             </aside>
+          )}
+
+          {relatedData.length > 0 && (
+            <section class="mt-12 border-t border-charcoal/15 pt-6">
+              <p class="text-xs font-bold uppercase tracking-widest text-primary">Related public data</p>
+              <ul class="mt-3 space-y-2">
+                {relatedData.map((d) => (
+                  <li>
+                    <a href={d.url} rel="noopener" class="font-bold text-primary hover:underline">{d.title}</a>
+                    {d.publisher && <span class="block text-sm text-charcoal/70">{d.publisher}, Government of Canada open data</span>}
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
 
           {article.sourceUrl && (

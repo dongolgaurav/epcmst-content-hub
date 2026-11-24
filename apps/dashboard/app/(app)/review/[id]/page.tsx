@@ -4,6 +4,11 @@ import { TitleBand } from "../../../../components/TitleBand";
 import { Panel } from "../../../../components/Panel";
 import { PublishButton } from "../../../../components/PublishButton";
 import { ReviewEditor } from "../../../../components/ReviewEditor";
+import { WritingCheck } from "../../../../components/WritingCheck";
+import { PhotoPicker } from "../../../../components/PhotoPicker";
+import { loadWorkspaceForPicker } from "../../../../lib/picker-options";
+import { getMarketFigures, periodLabel, type MarketFigure } from "../../../../lib/integrations/statcan";
+import type { HeroImage } from "@content-hub/core";
 
 // Default perspective heading. The workspace setting replaces this in the vertical slice step.
 const PERSPECTIVE_HEADING = "Our perspective";
@@ -50,8 +55,44 @@ export default async function ReviewPage({ params }: PageProps<"/review/[id]">) 
   const hubUrl = (process.env.HUB_PUBLIC_URL ?? "").replace(/\/+$/, "");
   const publicAddress = hubUrl ? `${hubUrl}/resources/${item.stream}/${item.slug}` : null;
 
+  // Extras saved with the draft, and today's Statistics Canada figures.
+  const fm = (item.frontmatter ?? {}) as Record<string, unknown>;
+  const heroImage = fm.heroImage && typeof fm.heroImage === "object" ? (fm.heroImage as HeroImage) : null;
+  const relatedData = Array.isArray(fm.relatedData)
+    ? (fm.relatedData as { title?: unknown; publisher?: unknown; url?: unknown }[]).filter(
+        (d): d is { title: string; publisher: string; url: string } => typeof d.title === "string" && typeof d.url === "string",
+      )
+    : [];
+  let figures: MarketFigure[] = [];
+  let figuresFailed = false;
+  const workspace = loadWorkspaceForPicker();
+  if (workspace && workspace.config.marketFigures.length > 0) {
+    try {
+      figures = await getMarketFigures(workspace.config.marketFigures);
+    } catch (error) {
+      figuresFailed = true;
+      console.warn("Statistics Canada figures unavailable:", error instanceof Error ? error.message : "unknown error");
+    }
+  }
+
   const aside = (
     <>
+      <Panel>
+        <h2 className="text-sm font-bold uppercase tracking-widest text-primary">Header photo</h2>
+        <div className="mt-3">
+          <PhotoPicker id={item.id} current={heroImage} topic={item.targetKeywords[0] ?? item.title} canChange={item.status !== "published"} />
+        </div>
+      </Panel>
+
+      {canDecide && (
+        <Panel>
+          <h2 className="text-sm font-bold uppercase tracking-widest text-primary">Spelling and grammar</h2>
+          <div className="mt-3">
+            <WritingCheck />
+          </div>
+        </Panel>
+      )}
+
       <Panel>
         <h2 className="text-sm font-bold uppercase tracking-widest text-primary">Target keywords</h2>
         <div className="mt-3 flex flex-wrap gap-2">
@@ -79,6 +120,47 @@ export default async function ReviewPage({ params }: PageProps<"/review/[id]">) 
           <a href={item.sourceUrl} className="mt-3 inline-block text-sm font-bold text-primary hover:underline">Source article</a>
         )}
       </Panel>
+
+      {(figures.length > 0 || figuresFailed) && (
+        <Panel>
+          <h2 className="text-sm font-bold uppercase tracking-widest text-primary">Market figures</h2>
+          {figuresFailed ? (
+            <p className="mt-3 text-sm text-charcoal/70">Statistics Canada figures are not available right now.</p>
+          ) : (
+            <ul className="mt-3 space-y-3 text-sm">
+              {figures.map((f) => (
+                <li key={f.label}>
+                  <p className="text-charcoal">{f.label}</p>
+                  <p className="text-charcoal/70">
+                    <span className="font-bold text-charcoal">{f.value}</span> in {periodLabel(f.period)}
+                    {f.changePct !== null && <>, {f.changePct >= 0 ? "up" : "down"} {Math.abs(f.changePct)}% on the quarter</>}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+          {figures[0] && (
+            <a href={figures[0].tableUrl} className="mt-3 inline-block text-xs font-bold text-primary hover:underline">
+              Source: Statistics Canada (index, 2023 = 100)
+            </a>
+          )}
+        </Panel>
+      )}
+
+      {relatedData.length > 0 && (
+        <Panel>
+          <h2 className="text-sm font-bold uppercase tracking-widest text-primary">Related public data</h2>
+          <p className="mt-2 text-xs text-charcoal/70">Shown on the published article.</p>
+          <ul className="mt-3 space-y-2 text-sm">
+            {relatedData.map((d) => (
+              <li key={d.url}>
+                <a href={d.url} className="font-bold text-primary hover:underline">{d.title}</a>
+                {d.publisher && <span className="block text-xs text-charcoal/70">{d.publisher}</span>}
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
 
       <Panel>
         <h2 className="text-sm font-bold uppercase tracking-widest text-primary">Social posts</h2>

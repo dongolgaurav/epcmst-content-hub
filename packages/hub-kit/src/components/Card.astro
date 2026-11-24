@@ -1,16 +1,24 @@
 ---
 // White card with a 3px primary top border, a hairline edge, a light shadow,
-// an uppercase category label, a bold title, a grey description and a blue link.
+// an optional photo, an uppercase category label, a bold title, a grey
+// description and a blue link.
 interface Props {
   href: string;
   category?: string;
   title: string;
   description?: string;
   linkLabel?: string;
+  image?: { src: string; alt: string } | null;
 }
-const { href, category, title, description, linkLabel = "Read article" } = Astro.props;
+const { href, category, title, description, linkLabel = "Read article", image = null } = Astro.props;
 ---
-<article class="flex h-full flex-col rounded-card border border-charcoal/15 border-t-[3px] border-t-primary bg-surface-white p-6 shadow-sm">
+<article class="flex h-full flex-col overflow-hidden rounded-card border border-charcoal/15 border-t-[3px] border-t-primary bg-surface-white shadow-sm">
+  {image && (
+    <a href={href} tabindex="-1" aria-hidden="true">
+      <img src={image.src} alt="" loading="lazy" class="aspect-video w-full object-cover" />
+    </a>
+  )}
+  <div class="flex flex-1 flex-col p-6">
   {category && (
     <p class="text-xs font-bold uppercase tracking-widest text-primary">{category}</p>
   )}
@@ -21,4 +29,5 @@ const { href, category, title, description, linkLabel = "Read article" } = Astro
   <a href={href} class="mt-5 text-xs font-bold uppercase tracking-widest text-primary">
     {linkLabel} →
   </a>
+  </div>
 </article>

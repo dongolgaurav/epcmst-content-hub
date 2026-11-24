@@ -22,6 +22,8 @@ import { getPerspectiveProvider } from "@/lib/perspective-provider";
 import { draftFromSource } from "./draft";
 import { findLocation } from "./locations";
 import { writePerspectives } from "./perspectives";
+import { marketFactsOrNone } from "@/lib/integrations/statcan";
+import { enrichDrafts } from "./enrich";
 import { getNewsForTopic, type ResearchedItem } from "./search";
 
 export const AUTO_RUN_KIND = "auto_news_run";
@@ -135,7 +137,12 @@ export async function runAutomaticSearch(trigger: "schedule" | "button"): Promis
   // 5. Draft each pick, with a perspective, and save it.
   if (picks.length > 0) {
     const drafts = picks.map((p, i) => draftFromSource(p.topic, p.item, i));
-    const perspectives = await writePerspectives(drafts, provider, config.voice);
+    const facts = provider ? await marketFactsOrNone(config.marketFigures) : [];
+    const [perspectives, enriched] = await Promise.all([
+      writePerspectives(drafts, provider, config.voice, facts),
+      enrichDrafts(drafts.map((d) => d.topic)),
+    ]);
+    summary.problems.push(...enriched.problems);
     summary.perspectives = perspectives.filter(Boolean).length;
     if (provider && summary.perspectives < drafts.length) summary.problems.push("The AI could not write every perspective.");
     const model = process.env.OPENROUTER_MODEL ?? "";
@@ -151,6 +158,8 @@ export async function runAutomaticSearch(trigger: "schedule" | "button"): Promis
           ...(perspectives[i] ? { perspective: { text: perspectives[i] as string, draftedBy: model } } : {}),
           ...(picks[i].relevance ? { relevance: picks[i].relevance as Relevance } : {}),
           origin: "automatic" as const,
+          relatedData: enriched.extras[i].relatedData,
+          ...(enriched.extras[i].heroImage ? { heroImage: enriched.extras[i].heroImage ?? undefined } : {}),
         })),
       });
       summary.drafted = out.ok ? out.items.filter((x) => x.created).length : 0;

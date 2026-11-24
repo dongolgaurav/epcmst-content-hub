@@ -20,6 +20,21 @@ export type DraftToSave = {
   // Set by the automatic news run: how relevant the model scored the story.
   relevance?: { score: number; reason: string };
   origin?: "automatic" | "research";
+  // Related government datasets (Open Government portal), shown on the article.
+  relatedData?: { title: string; publisher: string; url: string }[];
+  // Header photo (Unsplash), with what its credit line needs.
+  heroImage?: HeroImage;
+};
+
+export type HeroImage = {
+  id: string;
+  url: string;
+  thumb: string;
+  alt: string;
+  author: string;
+  authorUrl: string;
+  photoUrl: string;
+  downloadLocation: string;
 };
 
 export type SavedDraft = { sourceUrl: string; contentItemId: string; status: ContentStatus; created: boolean };
@@ -68,6 +83,8 @@ export async function saveDraftsForReview(
             ...(draft.perspective ? { perspectiveDraftedBy: draft.perspective.draftedBy } : {}),
             ...(draft.relevance ? { relevanceScore: draft.relevance.score, relevanceReason: draft.relevance.reason } : {}),
             ...(draft.origin ? { origin: draft.origin } : {}),
+            ...(draft.relatedData && draft.relatedData.length > 0 ? { relatedData: draft.relatedData } : {}),
+            ...(draft.heroImage ? { heroImage: draft.heroImage } : {}),
           },
           status: "in_review",
         })
@@ -144,4 +161,21 @@ export async function decideOnItem(db: Db, input: DecideOnItemInput): Promise<De
     });
     return { ok: true as const, status };
   });
+}
+
+// Sets or removes the header photo. Only the photo changes; a published
+// article keeps the photo it was published with.
+export async function setHeroImage(
+  db: Db,
+  contentItemId: string,
+  image: HeroImage | null,
+): Promise<{ ok: boolean; problem?: string }> {
+  const [item] = await db.select().from(contentItem).where(eq(contentItem.id, contentItemId)).limit(1);
+  if (!item) return { ok: false, problem: "This draft is not available." };
+  if (item.status === "published") return { ok: false, problem: "A published article's photo cannot be changed." };
+  const frontmatter = { ...(item.frontmatter ?? {}) } as Record<string, unknown>;
+  if (image) frontmatter.heroImage = image;
+  else delete frontmatter.heroImage;
+  await db.update(contentItem).set({ frontmatter, updatedAt: new Date() }).where(eq(contentItem.id, contentItemId));
+  return { ok: true };
 }

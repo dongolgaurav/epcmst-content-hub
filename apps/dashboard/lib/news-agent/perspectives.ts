@@ -12,12 +12,13 @@ export async function writePerspectives(
   drafts: Pick<Draft, "headline" | "summary" | "paragraphs" | "topic">[],
   provider: LlmProvider | null,
   voice: WorkspaceConfig["voice"] | null,
+  facts: string[] = [],
 ): Promise<(string | null)[]> {
   if (!provider || !voice) return drafts.map(() => null);
   return Promise.all(
     drafts.map((d, i) =>
       new Promise((r) => setTimeout(r, i * STAGGER_MS)).then(() =>
-        suggestPerspective(provider, { headline: d.headline, summary: d.summary, paragraphs: d.paragraphs, keyword: d.topic, voice }),
+        suggestPerspective(provider, { headline: d.headline, summary: d.summary, paragraphs: d.paragraphs, keyword: d.topic, voice, facts }),
       ),
     ),
   );

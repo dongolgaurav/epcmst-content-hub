@@ -72,6 +72,19 @@ scoring:
   relevance_threshold: 0.5
   auto_draft_count: 5
 
+market_figures:
+  # Statistics Canada, table 18-10-0289-01 (building construction price indexes,
+  # 2023 = 100). Public figures, not client data.
+  - label: "Non-residential building construction prices, Canada (15 cities)"
+    product_id: 18100289
+    coordinate: "1.7.1.0.0.0.0.0.0.0"
+  - label: "Industrial building construction prices, Canada (15 cities)"
+    product_id: 18100289
+    coordinate: "1.12.1.0.0.0.0.0.0.0"
+  - label: "Industrial building construction prices, Calgary"
+    product_id: 18100289
+    coordinate: "21.12.1.0.0.0.0.0.0.0"
+
 auto_search:
   # Searched once a day by the automatic news run. Generic industry topics,
   # not client keywords. Each topic is one news search.
