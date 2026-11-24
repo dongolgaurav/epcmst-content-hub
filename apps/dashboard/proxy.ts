@@ -41,7 +41,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
   // A signed-in person has no reason to see the login page.
-  if (user && path.startsWith("/login")) return NextResponse.redirect(new URL("/inbox", request.url));
+  if (user && path.startsWith("/login")) return NextResponse.redirect(new URL("/", request.url));
 
   return response;
 }

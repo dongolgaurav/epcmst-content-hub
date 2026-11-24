@@ -1,6 +1,6 @@
 // Read functions for the private dashboard. These are not public. The hub must
 // never import them. They include drafts, opportunities and reviews.
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray } from "drizzle-orm";
 import type { Db } from "../db/client";
 import { contentItem, keyword, keywordCategory, opportunity, socialVariant, workspace } from "../db/schema";
 
@@ -49,6 +49,7 @@ export async function listApprovedForPublish(db: Db, workspaceId: string) {
       targetKeywords: contentItem.targetKeywords,
       sourceUrl: contentItem.sourceUrl,
       updatedAt: contentItem.updatedAt,
+      frontmatter: contentItem.frontmatter,
     })
     .from(contentItem)
     .where(and(eq(contentItem.workspaceId, workspaceId), eq(contentItem.status, "approved")))
@@ -96,4 +97,13 @@ export async function listCategoryCoverage(db: Db, workspaceId: string) {
       coveredCount: covered.length,
     };
   });
+}
+
+// How many articles were published on or after a date (for the home page).
+export async function countPublishedSince(db: Db, workspaceId: string, since: Date): Promise<number> {
+  const [row] = await db
+    .select({ n: count() })
+    .from(contentItem)
+    .where(and(eq(contentItem.workspaceId, workspaceId), eq(contentItem.status, "published"), gte(contentItem.publishedAt, since)));
+  return Number(row?.n ?? 0);
 }

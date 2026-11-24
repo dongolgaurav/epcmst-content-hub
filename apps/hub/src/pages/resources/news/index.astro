@@ -10,10 +10,13 @@ const result = await withHubDb((db) =>
 );
 const all = result.state === "ok" ? result.value : [];
 
-// Topics come from each article's frontmatter. Filter with ?topic=<name>.
-const topics = [...new Set(all.map((a) => a.frontmatter.topic).filter((t): t is string => typeof t === "string"))];
+// A story's topic: its frontmatter topic, else the words it was found with.
+// Filter with ?topic=<name> (the homepage links here the same way).
+const topicOf = (a: (typeof all)[number]) =>
+  typeof a.frontmatter.topic === "string" ? a.frontmatter.topic : (a.targetKeywords[0] ?? null);
+const topics = [...new Set(all.map(topicOf).filter((t): t is string => typeof t === "string"))];
 const active = Astro.url.searchParams.get("topic");
-const articles = active ? all.filter((a) => a.frontmatter.topic === active) : all;
+const articles = active ? all.filter((a) => topicOf(a) === active) : all;
 // The article's Unsplash photo, small, for the card. Only Unsplash addresses.
 function cardImage(fm: Record<string, unknown>) {
   const h = fm.heroImage as Record<string, unknown> | undefined;
@@ -72,7 +75,7 @@ function cardImage(fm: Record<string, unknown>) {
           {articles.map((article) => (
             <Card
               href={`/resources/news/${article.slug}`}
-              category={typeof article.frontmatter.topic === "string" ? article.frontmatter.topic : "News"}
+              category={topicOf(article) ?? "News"}
               title={article.title}
               description={article.description}
               image={cardImage(article.frontmatter)}

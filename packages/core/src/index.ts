@@ -56,8 +56,16 @@ export {
   listDraftsForReview,
   listApprovedForPublish,
   findSavedSourceUrls,
+  countPublishedSince,
   listLowerRankedIdeas,
   getDraftForReview,
   listCategoryCoverage,
 } from "./read/dashboard";
 export { noopNotifications, type NotificationSink, type NotificationEvent } from "./notifications";
+export {
+  getMarketFigures,
+  figuresAsFacts,
+  periodLabel,
+  marketFactsOrNone,
+  type MarketFigure,
+} from "./integrations/statcan";

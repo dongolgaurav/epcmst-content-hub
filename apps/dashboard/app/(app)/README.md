@@ -17,6 +17,7 @@ A signed-in session. `layout.tsx` checks it before any screen is drawn, and send
 1. The sign-in check runs first. With no session, the visitor goes to `/login`.
 2. The shared header and the work area are drawn around whichever screen is requested.
 3. While a screen loads, `loading.tsx` shows "Loading…".
+4. `page.tsx` is the Home screen at `/`, where signing in lands: today's new drafts, articles ready to publish (with Publish), the last automatic run, quick actions, Statistics Canada figures and the topics watched.
 
 ## Data touched
 The signed-in person's email, for the header. Each screen reads its own data.

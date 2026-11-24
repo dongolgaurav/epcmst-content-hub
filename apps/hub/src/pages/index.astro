@@ -1,4 +1,170 @@
 ---
-// The hub's only page for now is the news index.
-return Astro.redirect("/resources/news");
+// Homepage: the latest published story in full, three more as cards, this
+// quarter's construction price figures, and the topics to browse. Reads only
+// published articles, through getPublishedArticles.
+import { getMarketFigures, getPublishedArticles, periodLabel, splitPerspective, PERSPECTIVE_HEADING, type MarketFigure } from "@content-hub/core";
+import Layout from "@content-hub/hub-kit/components/Layout.astro";
+import Hero from "@content-hub/hub-kit/components/Hero.astro";
+import Card from "@content-hub/hub-kit/components/Card.astro";
+import { hubWorkspaceSlug, withHubDb } from "../lib/db";
+
+const result = await withHubDb((db) => getPublishedArticles(db, { workspaceSlug: hubWorkspaceSlug(), stream: "news" }));
+const articles = result.state === "ok" ? result.value : [];
+const [featured, ...rest] = articles;
+const more = rest.slice(0, 3);
+
+let figures: MarketFigure[] = [];
+try {
+  figures = await getMarketFigures(__HUB_MARKET_FIGURES__);
+} catch {
+  figures = []; // Statistics Canada unreachable: the section is left out
+}
+
+// A story's topic: its frontmatter topic, else the words it was found with.
+const topicOf = (a: (typeof articles)[number]) =>
+  typeof a.frontmatter.topic === "string" ? a.frontmatter.topic : (a.targetKeywords[0] ?? "News");
+const topics = [...new Set(articles.map(topicOf))].slice(0, 8);
+
+// Only Unsplash photo addresses are shown, with the credit Unsplash requires.
+function photo(fm: Record<string, unknown>) {
+  const h = fm.heroImage as Record<string, unknown> | undefined;
+  if (!h || typeof h.url !== "string" || !h.url.startsWith("https://images.unsplash.com/")) return null;
+  const text = (k: string) => (typeof h[k] === "string" ? (h[k] as string) : "");
+  return { url: text("url"), thumb: text("thumb"), alt: text("alt"), author: text("author"), authorUrl: text("authorUrl") };
+}
+const featuredPhoto = featured ? photo(featured.frontmatter) : null;
+const featuredPerspective = featured
+  ? ((typeof featured.frontmatter.perspective === "string" ? featured.frontmatter.perspective : null) ??
+      splitPerspective(featured.body, PERSPECTIVE_HEADING).perspective)
+  : null;
+const firstSentence = (text: string | null) => (text ? (text.match(/^.+?[.!?](\s|$)/)?.[0] ?? text).trim() : null);
+const dateLabel = (d: Date | null) =>
+  d ? d.toLocaleDateString("en-CA", { year: "numeric", month: "long", day: "numeric", timeZone: "America/Edmonton" }) : null;
 ---
+<Layout
+  title="Industry News & Project Updates"
+  description="Industry news for contractors and operators, each story with a short note on what it means for the work ahead."
+>
+  <Hero badge="Industry news">
+    <h1 class="max-w-4xl text-[length:var(--text-hero-mobile)] font-bold leading-[var(--leading-heading)] tracking-heading md:text-hero">
+      Industry news, with <span class="text-primary">our perspective.</span>
+    </h1>
+    <p class="mt-6 max-w-2xl text-lg text-surface-white/80">
+      Every story is chosen for contractors and operators, and every article ends with what it means for the work in front of you.
+    </p>
+    <div class="mt-8 flex flex-wrap gap-3">
+      <a href="#latest" class="rounded-button bg-primary px-6 py-3.5 text-sm font-bold uppercase tracking-wide text-surface-white hover:opacity-90">Read the latest</a>
+      <a href="/resources/news" class="rounded-button border-2 border-surface-white/70 px-6 py-3 text-sm font-bold uppercase tracking-wide text-surface-white hover:bg-surface-white hover:text-charcoal">All news</a>
+    </div>
+  </Hero>
+
+  <section id="latest" class="bg-surface-light">
+    <div class="mx-auto max-w-6xl px-6 py-16">
+      {result.state === "unconfigured" && <p class="text-charcoal/70">The news feed is not configured yet.</p>}
+      {result.state === "failed" && <p class="text-charcoal/70">News could not be loaded right now. Please try again shortly.</p>}
+      {result.state === "ok" && !featured && <p class="text-charcoal/70">No news has been published yet.</p>}
+
+      {featured && (
+        <>
+          <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-widest text-primary">Latest</p>
+              <h2 class="mt-2 text-3xl font-bold tracking-heading text-charcoal md:text-4xl">This week&rsquo;s stories</h2>
+            </div>
+            <a href="/resources/news" class="text-sm font-bold uppercase tracking-widest text-primary hover:underline">All news →</a>
+          </div>
+
+          <article class="mt-8 flex flex-col overflow-hidden rounded-card border border-charcoal/15 border-t-[3px] border-t-primary bg-surface-white shadow-sm md:flex-row">
+            {featuredPhoto ? (
+              <a href={`/resources/news/${featured.slug}`} tabindex="-1" aria-hidden="true" class="md:w-1/2">
+                <img src={featuredPhoto.url} alt="" class="h-64 w-full object-cover md:h-full" />
+              </a>
+            ) : (
+              <div aria-hidden="true" class="h-40 bg-slate-navy md:h-auto md:w-1/2"></div>
+            )}
+            <div class="flex flex-col gap-4 p-8 md:w-1/2">
+              <p class="text-xs font-bold uppercase tracking-widest text-primary">{topicOf(featured)}</p>
+              <h3 class="text-2xl font-bold leading-snug tracking-heading text-charcoal md:text-3xl">
+                <a href={`/resources/news/${featured.slug}`} class="hover:underline">{featured.title}</a>
+              </h3>
+              <p class="leading-relaxed text-charcoal/75">{featured.description}</p>
+              {firstSentence(featuredPerspective) && (
+                <div class="border-l-[3px] border-primary py-1 pl-4">
+                  <p class="text-xs font-bold uppercase tracking-widest text-primary">Our perspective</p>
+                  <p class="mt-1 leading-relaxed text-charcoal">{firstSentence(featuredPerspective)}</p>
+                </div>
+              )}
+              <p class="mt-auto text-sm text-charcoal/65">
+                {featuredPhoto && (
+                  <>Photo by <a href={featuredPhoto.authorUrl} rel="noopener" class="underline">{featuredPhoto.author}</a> on <a href="https://unsplash.com/?utm_source=industry_content_hub&utm_medium=referral" rel="noopener" class="underline">Unsplash</a>{dateLabel(featured.publishedAt) && " · "}</>
+                )}
+                {dateLabel(featured.publishedAt)}
+              </p>
+            </div>
+          </article>
+
+          {more.length > 0 && (
+            <div class="mt-8 grid gap-6 md:grid-cols-3">
+              {more.map((a) => {
+                const p = photo(a.frontmatter);
+                return (
+                  <Card
+                    href={`/resources/news/${a.slug}`}
+                    category={topicOf(a)}
+                    title={a.title}
+                    description={a.description}
+                    image={p ? { src: p.thumb || p.url, alt: p.alt } : null}
+                  />
+                );
+              })}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  </section>
+
+  {figures.length > 0 && (
+    <section class="bg-surface-light">
+      <div class="mx-auto max-w-6xl px-6 pb-16">
+        <div class="rounded-card border border-charcoal/15 bg-surface-white p-8 shadow-sm">
+          <div class="flex flex-wrap items-baseline justify-between gap-3">
+            <h2 class="text-2xl font-bold tracking-heading text-charcoal">Construction prices this quarter</h2>
+            <a href={figures[0].tableUrl} rel="noopener" class="text-sm text-charcoal/70 hover:underline">
+              Source: Statistics Canada, index 2023 = 100, {periodLabel(figures[0].period)}
+            </a>
+          </div>
+          <div class="mt-6 grid gap-6 md:grid-cols-3">
+            {figures.map((f) => (
+              <div class="border-t-[3px] border-primary pt-4">
+                <p class="text-sm text-charcoal/75">{f.label}</p>
+                <p class="mt-1 text-4xl font-bold tracking-heading text-charcoal">{f.value}</p>
+                {f.changePct !== null && (
+                  <p class="mt-1 text-sm font-bold text-primary">{f.changePct >= 0 ? "▲" : "▼"} {Math.abs(f.changePct)}% on the quarter</p>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  )}
+
+  {topics.length > 0 && (
+    <section class="bg-surface-light">
+      <div class="mx-auto max-w-6xl px-6 pb-20">
+        <h2 class="text-2xl font-bold tracking-heading text-charcoal">Browse by topic</h2>
+        <nav aria-label="Topics" class="mt-5 flex flex-wrap gap-3">
+          {topics.map((t) => (
+            <a
+              href={`/resources/news?topic=${encodeURIComponent(t)}`}
+              class="rounded-button border border-charcoal/20 bg-surface-white px-4 py-3 text-sm font-semibold text-charcoal hover:border-primary hover:text-primary"
+            >
+              {t}
+            </a>
+          ))}
+        </nav>
+      </div>
+    </section>
+  )}
+</Layout>

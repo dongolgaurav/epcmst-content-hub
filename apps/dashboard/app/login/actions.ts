@@ -34,7 +34,7 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
   if (error || !data.user) return { error: "That email and password do not match an account.", notice: null };
 
   await ensureAppUser(getDb(), { authUserId: data.user.id, email });
-  redirect("/inbox");
+  redirect("/");
 }
 
 export async function signUp(_prev: AuthState, formData: FormData): Promise<AuthState> {
@@ -61,7 +61,7 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
   }
 
   await ensureAppUser(getDb(), { authUserId: data.user.id, email });
-  redirect("/inbox");
+  redirect("/");
 }
 
 export async function signOut() {
