@@ -11,7 +11,7 @@ The reviewer, through the "Run now" button on the Inbox.
 - The topics, location, relevance threshold and daily draft limit in the workspace settings (`auto_search` and `scoring`).
 
 ## Outputs
-- New drafts in the Inbox, each with a relevance score, a reason and an AI perspective.
+- New drafts in the Inbox, each with a relevance score, a reason, an AI perspective, a header photo (Unsplash) and related government datasets (Open Government portal).
 - A short summary for the button to show: found, already saved, picked, drafted, and any problems.
 
 ## How it works
@@ -22,7 +22,7 @@ The reviewer, through the "Run now" button on the Inbox.
 ## Data touched
 - content_item (read to skip saved stories; write new drafts)
 - activity (write one line per run)
-- Outside services: Brave news search, the AI service (OpenRouter)
+- Outside services: Brave news search, the AI service (OpenRouter), Statistics Canada, the Open Government portal, Unsplash
 
 ## States
 - Working: the button shows "Searching…" (it can take a couple of minutes).
