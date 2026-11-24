@@ -10,7 +10,7 @@ Any signed-in person. Max is the intended user.
 A signed-in session. `layout.tsx` checks it before any screen is drawn, and sends anyone else to the login page.
 
 ## Outputs
-- The research, inbox, review, coverage, my decisions and settings screens, each at its usual address (for example `/inbox`).
+- The home, research, inbox, review, my decisions and settings screens, each at its usual address (for example `/inbox`).
 - A header showing who is signed in, with a Sign out button.
 
 ## How it works

@@ -4,7 +4,7 @@
 //   3. asks the model to score each remaining story for relevance
 //   4. lets plain code pick the best few (threshold and daily limit from settings)
 //   5. drafts each pick, with an AI perspective, and saves it to the Inbox
-//   6. records what happened, so the Coverage page can show it
+//   6. records what happened, so the My decisions page can show it
 // A person still reviews, edits, approves and publishes every draft.
 import {
   findSavedSourceUrls,
@@ -176,7 +176,7 @@ export async function runAutomaticSearch(trigger: "schedule" | "button"): Promis
       `${summary.scored} scored, ${summary.picked} picked, ${summary.drafted} drafted, ${summary.perspectives} perspectives.`,
   );
 
-  // 6. Leave a record for the Coverage page. A failure here does not undo the run.
+  // 6. Leave a record for the My decisions page. A failure here does not undo the run.
   try {
     await recordActivity(db, { workspaceId: ws.id, kind: AUTO_RUN_KIND, detail: { ...summary } });
   } catch (error) {

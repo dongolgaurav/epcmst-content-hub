@@ -17,7 +17,7 @@ The reviewer, through the "Run now" button on the Inbox.
 ## How it works
 1. Checks the session.
 2. Runs `runAutomaticSearch` in `lib/news-agent/auto-run.ts`: search each topic for recent news, skip stories already saved, score the rest with the AI, let code pick the best few, draft them with a perspective and save them.
-3. Records the run in the activity log for the Coverage page.
+3. Records the run in the activity log, shown on My decisions and Home.
 
 ## Data touched
 - content_item (read to skip saved stories; write new drafts)

@@ -140,7 +140,7 @@ export default async function HomePage() {
             <p className="mt-2 text-4xl font-bold tracking-heading text-charcoal">{data.publishedThisMonth}</p>
             <p className="mt-1 text-sm text-charcoal/70">on the public site</p>
           </a>
-          <Link href="/coverage" className="rounded-card border border-charcoal/15 border-t-[3px] border-t-tan-accent bg-surface-white p-5 shadow-sm hover:shadow">
+          <Link href="/my-decisions" className="rounded-card border border-charcoal/15 border-t-[3px] border-t-tan-accent bg-surface-white p-5 shadow-sm hover:shadow">
             <p className="text-xs font-bold uppercase tracking-widest text-slate-navy">Last automatic run</p>
             {data.lastRun ? (
               <>
@@ -221,7 +221,7 @@ export default async function HomePage() {
             <Panel>
               <h2 className="text-sm font-bold uppercase tracking-widest text-primary">Quick actions</h2>
               <div className="mt-4 flex flex-col gap-3">
-                <RunNowButton />
+                <RunNowButton fullWidth />
                 <Link href="/research" className="rounded-button border-2 border-primary px-4 py-2.5 text-center text-sm font-bold uppercase tracking-wide text-primary hover:bg-primary hover:text-surface-white">
                   Search a topic
                 </Link>

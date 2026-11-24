@@ -8,7 +8,7 @@ import { Button } from "./Button";
 
 type Summary = { found: number; alreadySaved: number; picked: number; drafted: number; problems: string[] };
 
-export function RunNowButton() {
+export function RunNowButton({ fullWidth = false }: { fullWidth?: boolean }) {
   const router = useRouter();
   const [running, setRunning] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -39,12 +39,12 @@ export function RunNowButton() {
   }
 
   return (
-    <div className="flex flex-col items-start gap-2 md:items-end">
-      <Button variant="secondary" onClick={run} disabled={running}>
+    <div className={`flex flex-col gap-2 ${fullWidth ? "items-stretch" : "items-start md:items-end"}`}>
+      <Button variant="secondary" onClick={run} disabled={running} className={fullWidth ? "w-full" : ""}>
         {running ? "Searching…" : "Run now"}
       </Button>
       {running && <p className="text-xs text-charcoal/70" role="status">Searching your topics. This can take a couple of minutes.</p>}
-      {message && <p className="max-w-md text-xs text-charcoal md:text-right" role="status">{message}</p>}
+      {message && <p className={`max-w-md text-xs text-charcoal ${fullWidth ? "" : "md:text-right"}`} role="status">{message}</p>}
     </div>
   );
 }
