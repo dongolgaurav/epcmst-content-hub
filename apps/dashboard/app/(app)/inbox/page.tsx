@@ -5,6 +5,7 @@ import { TitleBand } from "../../../components/TitleBand";
 import { Panel } from "../../../components/Panel";
 import { Button } from "../../../components/Button";
 import { RunNowButton } from "../../../components/RunNowButton";
+import { PublishButton } from "../../../components/PublishButton";
 
 type Load =
   | { state: "no-workspace" }
@@ -32,7 +33,8 @@ async function load(): Promise<Load> {
   }
 }
 
-// Inbox: drafts waiting for approval, then lower-ranked story ideas.
+// Inbox: approved articles ready to publish first, then drafts waiting for
+// approval (new today, this week, earlier), then lower-ranked story ideas.
 export default async function InboxPage() {
   const data = await load();
 
@@ -45,6 +47,35 @@ export default async function InboxPage() {
         )}
         {data.state === "no-workspace" && (
           <Panel><p className="text-charcoal/70">No workspace is set up yet. Ask your developer to add one.</p></Panel>
+        )}
+
+        {data.state === "ok" && data.approved.length > 0 && (
+          <section aria-labelledby="approved-heading" className="space-y-6">
+            <div>
+              <h2 id="approved-heading" className="text-xl font-bold tracking-heading">Approved, ready to publish</h2>
+              <p className="mt-1 text-sm text-charcoal/70">Publish puts the article on the public news site straight away.</p>
+            </div>
+            {data.approved.map((item) => (
+              <Panel key={item.id}>
+                <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-lg font-bold text-charcoal">{item.title}</h3>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {item.targetKeywords.map((k) => (
+                        <span key={k} className="rounded-button border border-charcoal/15 px-2 py-0.5 text-xs text-charcoal/80">{k}</span>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 flex-col items-start gap-2 md:items-end">
+                    <PublishButton id={item.id} className="" />
+                    <Link href={`/review/${item.id}`} className="text-xs font-bold uppercase tracking-wide text-primary hover:underline">
+                      Open first
+                    </Link>
+                  </div>
+                </div>
+              </Panel>
+            ))}
+          </section>
         )}
 
         {data.state === "ok" && (
@@ -101,32 +132,6 @@ export default async function InboxPage() {
                   );
                 })}
               </div>
-            ))}
-          </section>
-        )}
-
-        {data.state === "ok" && data.approved.length > 0 && (
-          <section aria-labelledby="approved-heading" className="space-y-6">
-            <h2 id="approved-heading" className="text-xl font-bold tracking-heading">Approved, ready to publish</h2>
-            {data.approved.map((item) => (
-              <Panel key={item.id}>
-                <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-                  <div className="min-w-0 flex-1">
-                    <h3 className="text-lg font-bold text-charcoal">{item.title}</h3>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {item.targetKeywords.map((k) => (
-                        <span key={k} className="rounded-button border border-charcoal/15 px-2 py-0.5 text-xs text-charcoal/80">{k}</span>
-                      ))}
-                    </div>
-                  </div>
-                  <Link
-                    href={`/review/${item.id}`}
-                    className="shrink-0 rounded-button border-2 border-primary px-5 py-2.5 text-center text-sm font-bold uppercase tracking-wide text-primary hover:bg-primary hover:text-surface-white"
-                  >
-                    Open to publish
-                  </Link>
-                </div>
-              </Panel>
             ))}
           </section>
         )}
