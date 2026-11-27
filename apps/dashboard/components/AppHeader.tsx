@@ -19,11 +19,11 @@ export function AppHeader({ email, newsUrl }: { email: string; newsUrl: string |
   const pathname = usePathname();
   return (
     <header className="sticky top-0 z-40 border-b border-charcoal/15 bg-surface-white shadow-sm">
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-6 py-3">
         <Link href="/" className="text-lg font-bold tracking-heading text-charcoal">
           {brand.wordmark}
         </Link>
-        <nav aria-label="Main">
+        <nav aria-label="Main" className="order-last w-full overflow-x-auto md:order-none md:w-auto">
           <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-bold uppercase tracking-wide">
             {nav.map((item) => {
               const active = item.href === "/" ? pathname === "/" : pathname === item.href || pathname.startsWith(`${item.href}/`);
