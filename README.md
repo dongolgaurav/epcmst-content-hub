@@ -4,7 +4,7 @@
 
 A keyword-driven news content hub with an approval dashboard for a small expert organisation. The agent finds new industry news that uses the client's keywords, drafts a page and short social posts, and the client's owner approves each one. Approved pages appear on the public hub at once, and can be exported for the client's own site.
 
-The first client is EPCMst (SEEDA). Everything client-specific is configuration, not code.
+Everything client-specific, including which client it is, is configuration, not code.
 
 ## How the pieces fit
 
