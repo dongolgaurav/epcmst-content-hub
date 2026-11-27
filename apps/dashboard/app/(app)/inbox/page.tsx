@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { getWorkspaceBySlug, listApprovedForPublish, listDraftsForReview, listLowerRankedIdeas } from "@content-hub/core";
+import { getWorkspaceBySlug, listApprovedForPublish, listDraftsForReview } from "@content-hub/core";
 import { getDb } from "../../../lib/db";
 import { TitleBand } from "../../../components/TitleBand";
 import { Panel } from "../../../components/Panel";
-import { Button } from "../../../components/Button";
 import { RunNowButton } from "../../../components/RunNowButton";
 import { PublishButton } from "../../../components/PublishButton";
 
@@ -14,7 +13,6 @@ type Load =
       state: "ok";
       drafts: Awaited<ReturnType<typeof listDraftsForReview>>;
       approved: Awaited<ReturnType<typeof listApprovedForPublish>>;
-      ideas: Awaited<ReturnType<typeof listLowerRankedIdeas>>;
     };
 
 async function load(): Promise<Load> {
@@ -22,19 +20,15 @@ async function load(): Promise<Load> {
     const db = getDb();
     const ws = await getWorkspaceBySlug(db, process.env.WORKSPACE_SLUG ?? "example");
     if (!ws) return { state: "no-workspace" };
-    const [drafts, approved, ideas] = await Promise.all([
-      listDraftsForReview(db, ws.id),
-      listApprovedForPublish(db, ws.id),
-      listLowerRankedIdeas(db, ws.id),
-    ]);
-    return { state: "ok", drafts, approved, ideas };
+    const [drafts, approved] = await Promise.all([listDraftsForReview(db, ws.id), listApprovedForPublish(db, ws.id)]);
+    return { state: "ok", drafts, approved };
   } catch {
     return { state: "failed" };
   }
 }
 
 // Inbox: approved articles ready to publish first, then drafts waiting for
-// approval (new today, this week, earlier), then lower-ranked story ideas.
+// approval (new today, this week, earlier).
 export default async function InboxPage() {
   const data = await load();
 
@@ -136,26 +130,6 @@ export default async function InboxPage() {
           </section>
         )}
 
-        {data.state === "ok" && (
-          <section aria-labelledby="ideas-heading" className="space-y-6">
-            <h2 id="ideas-heading" className="text-xl font-bold tracking-heading">Other story ideas</h2>
-            {data.ideas.length === 0 && (
-              <Panel><p className="text-charcoal/70">No other ideas yet.</p></Panel>
-            )}
-            {data.ideas.map((idea) => (
-              <Panel key={idea.id}>
-                <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-                  <div>
-                    <h3 className="font-bold text-charcoal">{idea.title}</h3>
-                    <p className="mt-1 text-sm text-charcoal/70">{idea.scoreReasoning}</p>
-                  </div>
-                  {/* Drafting on demand is wired in the vertical slice step. */}
-                  <Button variant="secondary" disabled title="Available in a later step">Draft this</Button>
-                </div>
-              </Panel>
-            ))}
-          </section>
-        )}
       </main>
     </>
   );

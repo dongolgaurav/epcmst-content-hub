@@ -41,9 +41,17 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
   const { email, password } = readCredentials(formData);
   const problem = validate(email, password, true);
   if (problem) return { error: problem, notice: null };
+  if (formData.get("consent") !== "yes") {
+    return { error: "Please read the privacy note and tick the box to create an account.", notice: null };
+  }
 
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.auth.signUp({ email, password });
+  // The date of consent is kept with the account (sign-in provider metadata).
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: { data: { privacy_consent_at: new Date().toISOString() } },
+  });
   if (error) {
     if (/already|registered/i.test(error.message)) {
       return { error: "An account with that email already exists. Sign in instead.", notice: null };

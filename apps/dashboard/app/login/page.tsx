@@ -14,8 +14,9 @@ const fieldClass =
 
 function LoginForm() {
   // Arrives here after choosing a new password: the temporary reset sign-in has ended.
-  const passwordUpdated = useSearchParams().get("reset") === "done";
-  const [creating, setCreating] = useState(false);
+  const params = useSearchParams();
+  const passwordUpdated = params.get("reset") === "done";
+  const [creating, setCreating] = useState(params.get("create") === "1");
   const [state, formAction, pending] = useActionState(creating ? signUp : signIn, initial);
 
   return (
@@ -48,6 +49,16 @@ function LoginForm() {
               />
             </label>
             {creating && <p className="text-xs text-charcoal/60">At least 8 characters.</p>}
+            {creating && (
+              <label className="flex items-start gap-3 text-sm text-charcoal">
+                <input name="consent" type="checkbox" value="yes" required className="mt-1 h-4 w-4 shrink-0 accent-primary" />
+                <span>
+                  I have read the{" "}
+                  <Link href="/privacy" className="font-bold text-primary hover:underline">privacy note</Link>{" "}
+                  and agree to my email address being kept to sign me in.
+                </span>
+              </label>
+            )}
             {!creating && (
               <p className="text-right text-xs">
                 <Link href="/forgot-password" className="font-bold text-primary hover:underline">Forgot your password?</Link>
@@ -79,6 +90,9 @@ function LoginForm() {
             <button type="button" onClick={() => setCreating(!creating)} className="font-bold text-primary hover:underline">
               {creating ? "Sign in" : "Create an account"}
             </button>
+          </p>
+          <p className="mt-3 text-center text-xs text-charcoal/60">
+            <Link href="/privacy" className="hover:underline">Privacy note</Link>
           </p>
         </Panel>
       </div>
