@@ -19,6 +19,7 @@ Anyone visiting the dashboard without a session. Signed-in people are sent on to
 3. On first sign-in the person's own user row is created, so their decisions can be recorded under their name.
 4. Sign out (in the header) clears the session and returns here.
 5. "Forgot your password?" opens the forgot-password page, which emails a link to choose a new one.
+6. "Continue with GitHub" sends the person to GitHub to sign in; GitHub returns them to `/auth/callback`, which finishes the sign-in (see that folder's README). Beside the button, the page says that continuing means agreeing to the privacy note. If it does not finish, the page shows a plain message.
 
 ## Data touched
 Supabase Auth (the account and session) and the `app_user` table (one row per person).

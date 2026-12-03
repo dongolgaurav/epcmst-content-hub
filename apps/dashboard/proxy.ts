@@ -32,8 +32,9 @@ export async function proxy(request: NextRequest) {
   const isApi = path.startsWith("/api");
   // Open to signed-out visitors: signing in, asking for a password reset, and
   // the page the emailed link lands on (it signs the person in for the reset),
-  // and the scheduled jobs, which check their own secret instead of a session.
-  const publicPaths = ["/login", "/forgot-password", "/auth/confirm", "/api/cron", "/welcome", "/privacy"];
+  // the page GitHub sign-in returns to, and the scheduled jobs, which check
+  // their own secret instead of a session.
+  const publicPaths = ["/login", "/forgot-password", "/auth/confirm", "/auth/callback", "/api/cron", "/welcome", "/privacy"];
   const isPublic = publicPaths.some((p) => path === p || path.startsWith(`${p}/`));
   // The landing page: signed-out visitors to "/" see it at the same address.
   if (!user && path === "/") return NextResponse.rewrite(new URL("/welcome", request.url));

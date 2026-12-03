@@ -3,6 +3,7 @@
 // Create account, sign in and sign out. They run on the server so the session
 // cookie is set there, and so the person's own user row can be created with
 // the owner connection on first sign-in.
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { ensureAppUser } from "@content-hub/core";
 import { getDb } from "../../lib/db";
@@ -70,6 +71,21 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
 
   await ensureAppUser(getDb(), { authUserId: data.user.id, email });
   redirect("/");
+}
+
+// Sends the person to GitHub to sign in. Supabase handles the exchange; GitHub
+// returns them to /auth/callback on this site, which finishes the sign-in.
+export async function signInWithGitHub() {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
+  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "github",
+    options: { redirectTo: `${proto}://${host}/auth/callback` },
+  });
+  if (error || !data.url) redirect("/login?error=github");
+  redirect(data.url);
 }
 
 export async function signOut() {
