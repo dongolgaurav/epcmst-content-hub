@@ -27,4 +27,4 @@ The files only. Applying a migration changes the database, so it is a separate, 
 - Failed: a failed generation leaves no file behind.
 
 ## Status
-not started. No migration has been generated or applied. The Phase 0 migration is kept in `docs/history/phase0-drizzle/`.
+applied. The live database has `0000_replace_phase0_schema.sql` (all tables), `0001_enable_row_level_security.sql` (row-level security on every table) and `0002_hub_reader.sql` (the public site's read-only login). Apply them in that order to a new project; the root README, section 4, has the steps.
