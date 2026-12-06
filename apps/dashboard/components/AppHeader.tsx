@@ -23,8 +23,9 @@ export function AppHeader({ email, newsUrl }: { email: string; newsUrl: string |
         <Link href="/" className="text-lg font-bold tracking-heading text-charcoal">
           {brand.wordmark}
         </Link>
-        <nav aria-label="Main" className="order-last w-full overflow-x-auto md:order-none md:w-auto">
-          <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-bold uppercase tracking-wide">
+        {/* On a phone the links sit in a tidy grid, three across; from md up, one row. */}
+        <nav aria-label="Main" className="order-last w-full md:order-none md:w-auto">
+          <ul className="grid grid-cols-3 gap-x-4 gap-y-3 text-xs font-bold uppercase tracking-wide md:flex md:flex-wrap md:gap-x-6 md:gap-y-2 md:text-sm">
             {nav.map((item) => {
               const active = item.href === "/" ? pathname === "/" : pathname === item.href || pathname.startsWith(`${item.href}/`);
               return (

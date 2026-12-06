@@ -60,19 +60,22 @@ export function ReviewEditor({
       </div>
 
       {canDecide && (
-        <div className="mt-8 space-y-4 rounded-card border border-charcoal/15 bg-surface-white p-6">
+        // Stays at the bottom of the screen while the draft is read, so the
+        // decision is always in reach (on a phone the page is long).
+        <div className="sticky bottom-0 z-30 mt-8 space-y-3 rounded-card border border-charcoal/15 bg-surface-white p-3 shadow-lg md:p-6">
           {state.error && (
             <p role="alert" className="rounded-button border border-tan-accent bg-surface-light p-3 text-sm text-charcoal">{state.error}</p>
           )}
           {state.notice && <p role="status" className="text-sm font-bold text-primary">{state.notice}</p>}
-          <div className="flex flex-wrap gap-3">
-            <Button type="submit" name="intent" value="approve" disabled={pending}>
+          <div className="grid grid-cols-3 gap-2 md:flex md:flex-wrap md:gap-3">
+            <Button type="submit" name="intent" value="approve" disabled={pending} className="px-2 md:px-5">
               {pending ? "Saving…" : "Approve"}
             </Button>
-            <Button type="submit" name="intent" value="save" variant="secondary" disabled={pending}>
-              Save changes
+            <Button type="submit" name="intent" value="save" variant="secondary" disabled={pending} className="px-2 md:px-5">
+              <span className="md:hidden">Save</span>
+              <span className="hidden md:inline">Save changes</span>
             </Button>
-            <Button type="submit" name="intent" value="reject" variant="secondary" disabled={pending}>
+            <Button type="submit" name="intent" value="reject" variant="secondary" disabled={pending} className="px-2 md:px-5">
               Reject
             </Button>
           </div>

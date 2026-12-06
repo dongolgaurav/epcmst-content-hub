@@ -84,9 +84,13 @@ export default async function InboxPage() {
             {data.drafts.length === 0 && (
               <Panel><p className="text-charcoal/70">Nothing is waiting for your review yet. New drafts will appear here.</p></Panel>
             )}
-            {groupByAge(data.drafts).map((group) => (
-              <div key={group.label} className="space-y-4">
-                <h3 className="text-sm font-bold uppercase tracking-widest text-primary">{group.label}</h3>
+            {/* The newest group is open; older groups are folded so the page stays short on a phone. */}
+            {groupByAge(data.drafts).map((group, index) => (
+              <details key={group.label} open={index === 0} className="group space-y-4">
+                <summary className="cursor-pointer list-none text-sm font-bold uppercase tracking-widest text-primary">
+                  {group.label} ({group.items.length})
+                  {index > 0 && <span className="ml-2 font-normal normal-case tracking-normal text-charcoal/60 group-open:hidden">Show</span>}
+                </summary>
                 {group.items.map((draft) => {
                   const fm = (draft.frontmatter ?? {}) as Record<string, unknown>;
                   const score = typeof fm.relevanceScore === "number" ? fm.relevanceScore : null;
@@ -125,7 +129,7 @@ export default async function InboxPage() {
                     </Panel>
                   );
                 })}
-              </div>
+              </details>
             ))}
           </section>
         )}

@@ -17,8 +17,9 @@ Max (the only user in v1).
 ## How it works
 1. Max signs in with Google. Anyone else is sent back to the sign-in page.
 2. The page loads drafts that are waiting for review, newest first.
-3. Each card shows the title, the matched keywords and the reason it was picked.
-4. Max opens a draft with REVIEW, or asks for a lower-ranked idea to be drafted.
+3. Drafts are grouped into New today, This week and Earlier, each with a count. The newest group is open; older groups are folded and open with Show, so the page stays short on a phone.
+4. Each card shows the title, the matched keywords and the reason it was picked.
+5. Max opens a draft with REVIEW, or asks for a lower-ranked idea to be drafted.
 
 ## Data touched
 - content_item (read)
